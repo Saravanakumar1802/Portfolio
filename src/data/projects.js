@@ -36,35 +36,81 @@ import jhcTrackerLg from '../assets/optimized/jhc-tracker-1280.webp'
 import jhcUsageSm from '../assets/optimized/jhc-usage-640.webp'
 import jhcUsageLg from '../assets/optimized/jhc-usage-1280.webp'
 
+import wrapedRealitySm from '../assets/optimized/wrapedreality-640.webp'
+import wrapedRealityLg from '../assets/optimized/wrapedreality-1280.webp'
+import wrWorldsSm from '../assets/optimized/wr-worlds-640.webp'
+import wrWorldsLg from '../assets/optimized/wr-worlds-1280.webp'
+import wrConsolesSm from '../assets/optimized/wr-consoles-640.webp'
+import wrConsolesLg from '../assets/optimized/wr-consoles-1280.webp'
+import wrShelfSm from '../assets/optimized/wr-shelf-640.webp'
+import wrShelfLg from '../assets/optimized/wr-shelf-1280.webp'
+import wrMomentsSm from '../assets/optimized/wr-moments-640.webp'
+import wrMomentsLg from '../assets/optimized/wr-moments-1280.webp'
+
 const shot = (sm, lg) => ({ sm, lg })
 
-// The newest build, shown as a case study above the stacked windows.
-export const spotlight = {
-  id: 'job-hunt-copilot',
-  kind: 'AI job-search assistant',
-  badge: 'New · AI agents',
-  title: 'Job Hunt Copilot',
-  description:
-    'Enter a role and your skills, and five agents search live LinkedIn and Naukri postings, score each job against your skills and rank them — then draft the message to HR for you.',
-  note: 'Runs entirely on free tiers.',
-  image: shot(jobHuntSm, jobHuntLg),
-  preview: '/projects/job-hunt-copilot/preview.mp4',
-  video: '/projects/job-hunt-copilot/demo.mp4',
-  videoLength: '1:50',
-  repo: 'https://github.com/Saravanakumar1802/jobhunt-agent',
-  demo: 'https://jobhunt-agent-1.onrender.com/',
-  stack: ['React 19', 'FastAPI', 'LangGraph', 'LiteLLM', 'MongoDB Atlas', 'Three.js', 'GSAP'],
-  // The agent pipeline, in order; the last step is what you get back.
-  agents: ['Search', 'Pre-filter', 'Analyse', 'Match', 'Rank'],
-  output: 'Draft to HR',
-  gallery: [
-    { image: shot(jhcHowSm, jhcHowLg), caption: 'How it works — search, shortlist, read, rank' },
-    { image: shot(jhcMatchesSm, jhcMatchesLg), caption: 'Ranked matches with skill gaps and AI reasoning' },
-    { image: shot(jhcDraftSm, jhcDraftLg), caption: 'One click drafts the message to HR' },
-    { image: shot(jhcTrackerSm, jhcTrackerLg), caption: 'Save jobs and track every application' },
-    { image: shot(jhcUsageSm, jhcUsageLg), caption: 'Free-tier quotas and model usage, tracked live' },
-  ],
-}
+// The newest builds, shown as case studies in the carousel above the stacked
+// windows. `accent` picks the slide's colour theme and `flow`
+// is the short pipeline diagram; its last step is what you get back.
+export const caseStudies = [
+  {
+    id: 'job-hunt-copilot',
+    accent: 'crimson',
+    kind: 'AI job-search assistant',
+    badge: 'AI agents',
+    title: 'Job Hunt Copilot',
+    description:
+      'Enter a role and your skills, and five agents search live LinkedIn and Naukri postings, score each job against your skills and rank them — then draft the message to HR for you.',
+    note: 'Runs entirely on free tiers.',
+    image: shot(jobHuntSm, jobHuntLg),
+    preview: '/projects/job-hunt-copilot/preview.mp4',
+    video: '/projects/job-hunt-copilot/demo.mp4',
+    videoLength: '1:50',
+    repo: 'https://github.com/Saravanakumar1802/jobhunt-agent',
+    demo: 'https://jobhunt-agent-1.onrender.com/',
+    stack: ['React 19', 'FastAPI', 'LangGraph', 'LiteLLM', 'MongoDB Atlas', 'Three.js', 'GSAP'],
+    flow: {
+      label: '5 agents, one search',
+      steps: ['Search', 'Pre-filter', 'Analyse', 'Match', 'Rank'],
+      output: 'Draft to HR',
+    },
+    gallery: [
+      { image: shot(jhcHowSm, jhcHowLg), caption: 'How it works — search, shortlist, read, rank' },
+      { image: shot(jhcMatchesSm, jhcMatchesLg), caption: 'Ranked matches with skill gaps and AI reasoning' },
+      { image: shot(jhcDraftSm, jhcDraftLg), caption: 'One click drafts the message to HR' },
+      { image: shot(jhcTrackerSm, jhcTrackerLg), caption: 'Save jobs and track every application' },
+      { image: shot(jhcUsageSm, jhcUsageLg), caption: 'Free-tier quotas and model usage, tracked live' },
+    ],
+  },
+  {
+    id: 'wrapedreality',
+    accent: 'sun',
+    kind: '3D game journal',
+    badge: 'New · 3D + AI search',
+    title: 'WrapedReality',
+    description:
+      'A 3D game journal for a YouTube gaming channel. Every game sits on a shelf as its real PS5, PS4 or PC case — pull one out, open it and take the disc out. AI indexes hours of playthrough video, so searching “final boss fight” lands on the exact second.',
+    note: 'Search runs in your browser — nothing you type leaves the page.',
+    image: shot(wrapedRealitySm, wrapedRealityLg),
+    preview: '/projects/wrapedreality/preview.mp4',
+    video: '/projects/wrapedreality/demo.mp4',
+    videoLength: '1:42',
+    repo: 'https://github.com/Saravanakumar1802/WrapedReality',
+    demo: 'https://wrapedreality.netlify.app/',
+    stack: ['React 19', 'Three.js', 'React Three Fiber', 'GSAP + Lenis', 'Gemini', 'Transformers.js'],
+    flow: {
+      label: 'From hours of video to the exact second',
+      steps: ['Playthrough', 'Transcript', 'Gemini index', 'In-browser search'],
+      output: 'Exact second',
+    },
+    gallery: [
+      { image: shot(wrWorldsSm, wrWorldsLg), caption: 'Fly through a world for every genre' },
+      { image: shot(wrConsolesSm, wrConsolesLg), caption: 'Each console modelled in 3D' },
+      { image: shot(wrShelfSm, wrShelfLg), caption: 'Open a case on the shelf and take the disc out' },
+      { image: shot(wrMomentsSm, wrMomentsLg), caption: 'Search any moment across hours of playthrough' },
+    ],
+  },
+]
 
 export const projects = {
   featured: [

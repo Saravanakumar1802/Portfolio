@@ -5,7 +5,7 @@ import { projects } from '../../data/projects'
 import SectionTitle from '../ui/SectionTitle'
 import { useTilt } from '../../hooks/useTilt'
 import BrowserChrome, { Shot } from '../ui/BrowserChrome'
-import Spotlight from './Spotlight'
+import CaseReel from './CaseReel'
 
 const flagship = projects.featured.filter((p) => p.tier === 'flagship')
 const lab = [...projects.featured.filter((p) => p.tier !== 'flagship'), ...projects.mini]
@@ -183,7 +183,7 @@ export default function Projects() {
           intro="Full-stack products with real users in mind — each one built end to end, from interface to API to database."
         />
 
-        <Spotlight />
+        <CaseReel />
 
         <div className="mt-16">
           {flagship.map((project, i) => (
