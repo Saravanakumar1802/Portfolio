@@ -98,7 +98,7 @@ export default function Skills() {
             id="skills-title"
             eyebrow="Toolkit"
             title={['My toolkit,', 'one key away.']}
-            intro="The languages, frameworks and tools I reach for — from interface design to APIs, data, Python and AI integrations."
+            intro="The languages, frameworks and tools I reach for — from interface design to APIs, data, Python, LLMs and AI agents."
           />
           <div className="mt-8 space-y-6">
             <InfoCard />

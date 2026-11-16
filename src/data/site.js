@@ -7,11 +7,11 @@ export const site = {
   displayName: 'Saravana Kumar',
   location: 'Tamil Nadu, India',
   timeZone: 'Asia/Kolkata',
-  roles: ['Full-stack developer', 'Web designer', 'AI integrations'],
+  roles: ['Full-stack developer', 'Web designer', 'AI app builder'],
   experienceYears: 2.3,
   tagline:
-    'I design interfaces, build the systems behind them, and integrate AI into real workflows — from PDF data extraction to contract analysis.',
-  greeting: ['Hi, I’m Saravana 👋', 'Full-stack developer · Web designer · AI integrations'],
+    'I design interfaces, build the systems behind them, and ship AI-powered web apps — from agents that hunt down jobs to search that finds the exact second in hours of video.',
+  greeting: ['Hi, I’m Saravana 👋', 'Full-stack developer · Web designer · AI app builder'],
   // Random lines the character says when clicked.
   quips: [
     'Shipping something new tonight.',
@@ -26,11 +26,11 @@ export const site = {
     heading: 'Designer’s eye, engineer’s hands.',
     paragraphs: [
       'I’m Saravanakumar — a full-stack developer and web designer based in India. I spend my days between Figma frames, React components, Node services and the database that ties them together.',
-      'Over 2.3 years at Mavdero Tech Services I’ve shipped product features end to end: shaping the interface, building the API, and integrating AI into real workflows — extracting structured data from PDFs and analysing contracts with LLMs.',
+      'Over 2.3 years at Mavdero Tech Services I’ve shipped features end to end — interface, API and LLM pipelines for PDFs and contracts. On my own I build complete AI web apps, from agents to in-browser AI search.',
       'I care about the details people feel but rarely notice — motion that explains, layouts that breathe, and systems that stay fast.',
     ],
     now: [
-      { label: 'Building', value: 'AI document workflows (PDF + contracts)' },
+      { label: 'Building', value: 'AI web apps — agents, semantic search, LLM pipelines' },
       { label: 'Learning', value: 'WebGL & creative 3D on the web' },
       { label: 'Stack', value: 'React · Node · MongoDB' },
     ],
@@ -47,9 +47,9 @@ export const site = {
       copy: 'Visual systems, responsive layouts and motion that make interfaces clear and memorable.',
     },
     {
-      title: 'AI integrations',
-      note: 'PDF data extraction & contract analysis with LLMs.',
-      copy: 'LLM-powered PDF data extraction and contract analysis, wired into real product workflows.',
+      title: 'AI web apps',
+      note: 'Agents, AI search & LLM pipelines — built as real apps.',
+      copy: 'Complete AI products, not bolt-ons: multi-agent job search, in-browser semantic video search, and LLM pipelines for PDFs and contracts.',
     },
   ],
   experience: {
@@ -57,7 +57,7 @@ export const site = {
     title: 'Full Stack Developer',
     period: '2024 — Present',
     summary:
-      'Working across the whole product: interface design, React front ends, Node and Express services, data modelling, and AI integrations for document workflows.',
+      'Working across the whole product: interface design, React front ends, Node and Express services, data modelling, and LLM-powered document workflows.',
     // Each branch is drawn as a lane in the commit graph.
     branches: [
       {
@@ -77,8 +77,8 @@ export const site = {
       {
         id: 'ai',
         label: 'feat/ai',
-        title: 'AI integrations',
-        copy: 'Integrated LLMs into document workflows — extracting structured data from PDFs and analysing contracts for key terms, dates and risks.',
+        title: 'AI features',
+        copy: 'Built LLM features into document workflows — extracting structured data from PDFs and analysing contracts for key terms, dates and risks.',
         commits: ['AI data extraction from PDFs', 'Contract analysis pipeline', 'Structured output + validation'],
       },
       {
@@ -104,7 +104,7 @@ export const site = {
       value: 3,
       decimals: 0,
       suffix: '',
-      label: 'Disciplines — dev, design, AI integrations',
+      label: 'Disciplines — dev, design, AI apps',
       short: 'Dev · Design · AI',
     },
   ],

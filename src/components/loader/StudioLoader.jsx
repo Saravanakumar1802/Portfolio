@@ -321,7 +321,7 @@ export default function StudioLoader({ reducedMotion }) {
         <span className="display text-base text-ink">
           Saravana <span className="text-crimson">Kumar</span>
         </span>
-        <span className="hidden text-muted sm:block">Full-stack · Design · AI integrations</span>
+        <span className="hidden text-muted sm:block">Full-stack · Design · AI apps</span>
       </div>
 
       <div className="loader-copy absolute inset-x-0 bottom-[calc(9vh+1.4rem)] flex justify-center overflow-hidden px-6 pb-1 text-center">
