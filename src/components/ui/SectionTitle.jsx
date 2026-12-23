@@ -17,7 +17,7 @@ export default function SectionTitle({ eyebrow, title, intro, align = 'left', id
           scrollTrigger: { trigger: root.current, start: 'top 82%', once: true },
         })
         gsap.from('.title-fade', {
-          autoAlpha: 0,
+          opacity: 0,
           y: 18,
           duration: 0.9,
           stagger: 0.08,
@@ -30,7 +30,7 @@ export default function SectionTitle({ eyebrow, title, intro, align = 'left', id
 
   const lines = Array.isArray(title) ? title : [title]
   return (
-    <header ref={root} className={align === 'center' ? 'mx-auto max-w-3xl text-center' : 'max-w-3xl'}>
+    <header ref={root} className={`on-scene ${align === 'center' ? 'mx-auto max-w-3xl text-center' : 'max-w-3xl'}`}>
       <p className="eyebrow title-fade">{eyebrow}</p>
       <h2 id={id} className="display mt-4 text-[clamp(2.5rem,6vw,4.75rem)] text-balance">
         {lines.map((line, i) => (
@@ -39,7 +39,7 @@ export default function SectionTitle({ eyebrow, title, intro, align = 'left', id
           </span>
         ))}
       </h2>
-      {intro && <p className="title-fade mt-5 max-w-2xl text-pretty text-lg leading-relaxed text-muted">{intro}</p>}
+      {intro && <p className="title-fade mt-5 max-w-2xl text-pretty text-lg leading-relaxed text-ink/80">{intro}</p>}
     </header>
   )
 }

@@ -275,6 +275,7 @@ export default function Terminal() {
   const [cursor, setCursor] = useState(-1)
   const [completion, setCompletion] = useState(null)
   const demoed = useRef(false)
+  const endDemo = useRef(null)
   const palette = THEMES[theme]
 
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
@@ -315,26 +316,26 @@ export default function Terminal() {
     setEntries((e) => [...e, { command: text, lines: result ?? [] }])
   }
 
-  // A one-time demo: type "whoami" when the terminal first appears.
+  // A one-time demo: type "whoami" when the terminal first appears, unless the
+  // visitor is already typing. Taking over the input finishes it at once.
   useEffect(() => {
     if (!inView || demoed.current) return undefined
     demoed.current = true
-    if (reducedMotion) {
-      run('whoami')
-      return undefined
-    }
     const word = 'whoami'
+    if (reducedMotion) run(word)
+    if (reducedMotion || document.activeElement === input.current) return undefined
     const ids = word.split('').map((_, i) => setTimeout(() => setValue(word.slice(0, i + 1)), 500 + i * 110))
-    ids.push(
-      setTimeout(
-        () => {
-          run(word)
-          setValue('')
-        },
-        500 + word.length * 110 + 350,
-      ),
-    )
-    return () => ids.forEach(clearTimeout)
+    const stop = () => {
+      endDemo.current = null
+      ids.forEach(clearTimeout)
+    }
+    endDemo.current = () => {
+      stop()
+      run(word)
+      setValue('')
+    }
+    ids.push(setTimeout(endDemo.current, 500 + word.length * 110 + 350))
+    return stop
   }, [inView, reducedMotion]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -351,13 +352,15 @@ export default function Terminal() {
       const next = Math.max(-1, Math.min(history.length - 1, cursor + (event.key === 'ArrowUp' ? 1 : -1)))
       setCursor(next)
       setValue(next === -1 ? '' : history[next])
-    } else if (event.key === 'Tab') {
-      // Cycle through every command that matches what was typed.
-      event.preventDefault()
+    } else if (event.key === 'Tab' && !event.shiftKey) {
+      // Offers every command that matches what was typed, one after the other.
+      // After the last one, or with nothing to complete, Tab moves on as usual,
+      // so the keyboard never gets stuck.
       const stem = completion?.stem ?? value.toLowerCase()
-      const matches = Object.keys(COMMANDS).filter((c) => !COMMANDS[c].hidden && c.startsWith(stem))
-      if (!stem || !matches.length) return
-      const index = completion ? (completion.index + 1) % matches.length : 0
+      const matches = stem ? Object.keys(COMMANDS).filter((c) => !COMMANDS[c].hidden && c.startsWith(stem)) : []
+      const index = completion ? completion.index + 1 : Number(matches[0] === stem)
+      if (index >= matches.length) return
+      event.preventDefault()
       setCompletion({ stem, index })
       setValue(matches[index])
     } else if (event.key === 'l' && event.ctrlKey) {
@@ -375,7 +378,7 @@ export default function Terminal() {
   return (
     <div
       ref={root}
-      className="flex h-full min-h-[16rem] flex-col font-mono text-[0.74rem] leading-6 transition-colors duration-500"
+      className="flex h-full min-h-[16rem] flex-col font-mono lg:min-h-0 text-[0.74rem] leading-6 transition-colors duration-500"
       style={{ background: palette.bg }}
       onClick={() => input.current?.focus({ preventScroll: true })}
     >
@@ -406,6 +409,7 @@ export default function Terminal() {
               setCompletion(null)
             }}
             onKeyDown={onKeyDown}
+            onFocus={() => endDemo.current?.()}
             spellCheck={false}
             autoCapitalize="off"
             autoComplete="off"

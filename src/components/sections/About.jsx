@@ -9,9 +9,11 @@ import {
   FiTerminal,
   FiWifi,
 } from 'react-icons/fi'
-import { gsap, useGSAP } from '../../lib/gsap'
+import { gsap, ScrollTrigger, useGSAP } from '../../lib/gsap'
 import { site } from '../../data/site'
 import { useClock } from '../../hooks/useClock'
+import { useLiveWorld } from '../../hooks/useLiveWorld'
+import { worlds } from '../../three/world/worlds'
 import OsWindow from '../ui/OsWindow'
 import Counter from '../ui/Counter'
 import Terminal from '../ui/Terminal'
@@ -41,7 +43,7 @@ const WINDOWS = {
 function MenuBar() {
   const time = useClock(site.timeZone, { weekday: 'short', hour: '2-digit', minute: '2-digit' })
   return (
-    <div className="flex items-center justify-between border-b border-white/10 bg-midnight/40 px-4 py-2 text-[0.8rem] text-ink/90 backdrop-blur-md sm:px-6">
+    <div className="glass flex items-center justify-between rounded-xl px-4 py-2 text-[0.8rem] text-ink/90">
       <div className="flex items-center gap-5">
         <span className="flex items-center gap-2 font-semibold">
           <span className="h-3 w-3 rounded-full bg-crimson shadow-[0_0_12px_#e8364f]" aria-hidden="true" />
@@ -66,7 +68,7 @@ function MenuBar() {
 function DesktopIcon({ label, icon: Icon, href, download, onClick }) {
   const body = (
     <>
-      <span className="grid h-12 w-12 place-items-center rounded-xl bg-white/10 text-2xl text-ink shadow-lg ring-1 ring-white/10 transition group-hover:scale-110 group-hover:bg-white/15">
+      <span className="grid h-12 w-12 place-items-center rounded-xl bg-raised text-2xl text-ink shadow-lg ring-1 ring-white/10 transition group-hover:scale-110 group-hover:bg-[#2a3463]">
         <Icon aria-hidden="true" />
       </span>
       <span className="max-w-full truncate">{label}</span>
@@ -117,6 +119,7 @@ function Profiles() {
 
 export default function About() {
   const root = useRef(null)
+  const live = useLiveWorld()
   const [closed, setClosed] = useState([])
   const [reopened, setReopened] = useState([])
 
@@ -130,34 +133,37 @@ export default function About() {
     () => {
       const mm = gsap.matchMedia()
       mm.add('(prefers-reduced-motion: no-preference)', () => {
-        // The section overlaps the last screen of the hero dive. It stays
-        // hidden while the camera flies in, then the desktop switches on over
-        // the monitor's wallpaper and settles from a slight zoom.
-        gsap
-          .timeline({
-            defaults: { ease: 'none' },
-            scrollTrigger: { trigger: root.current, start: 'top 18%', end: 'top top', scrub: 0.5 },
-          })
-          .fromTo(root.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.6 }, 0)
-          .fromTo('.os-desktop', { scale: 1.08, y: 40 }, { scale: 1, y: 0, duration: 1 }, 0)
-        gsap.from('.os-window-inner', {
-          scale: 0.88,
-          autoAlpha: 0,
-          y: 40,
-          duration: 0.9,
-          stagger: 0.1,
-          ease: 'back.out(1.4)',
-          scrollTrigger: { trigger: root.current, start: 'top 16%', once: true },
-        })
-        gsap.from('.sticky-note', {
-          y: 60,
-          autoAlpha: 0,
-          clearProps: 'transform',
-          duration: 0.9,
-          delay: 0.35,
-          stagger: 0.1,
-          ease: 'back.out(1.6)',
-          scrollTrigger: { trigger: root.current, start: 'top 16%', once: true },
+        // The processor throws the desktop open: every window starts as a
+        // speck on the chip and flies to its place.
+        const pieces = gsap.utils.toArray('.os-menubar, .os-window-inner, .sticky-note, .desk-icon', root.current)
+        // Transparent, not hidden: the Tab key and screen readers still get there.
+        gsap.set(pieces, { opacity: 0 })
+        ScrollTrigger.create({
+          trigger: root.current,
+          start: 'top 42%',
+          once: true,
+          onEnter: () => {
+            worlds.machine?.fire('ram')
+            worlds.machine?.fire('power')
+            const { innerWidth: w, innerHeight: h } = window
+            const chip = worlds.flight?.onScreen(-0.6, 0.3, -0.8, w, h) ?? { x: w / 2, y: h * 0.45 }
+            const boxes = pieces.map((node) => node.getBoundingClientRect())
+            gsap.set(pieces, { clearProps: 'opacity' })
+            // Played by the browser's compositor, which draws each window once
+            // at full size instead of again at every step of the zoom.
+            pieces.forEach((node, i) => {
+              const x = chip.x - (boxes[i].left + boxes[i].width / 2)
+              const y = chip.y - (boxes[i].top + boxes[i].height / 2)
+              node.animate(
+                [
+                  { transform: `translate(${x}px, ${y}px) scale(0.06)`, opacity: 0 },
+                  { opacity: 1, offset: 0.25 },
+                  { transform: 'none', opacity: 1 },
+                ],
+                { duration: 1150, delay: i * 70, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'backwards' },
+              )
+            })
+          },
         })
       })
     },
@@ -180,15 +186,22 @@ export default function About() {
     )
 
   return (
-    <section id="about" ref={root} aria-labelledby="about-title" className="os-wallpaper relative z-10 overflow-hidden motion-safe:-mt-[100svh]">
-      <MenuBar />
+    <section
+      id="about"
+      ref={root}
+      aria-labelledby="about-title"
+      className={`relative overflow-x-clip ${live ? '' : 'os-wallpaper'}`}
+    >
       {/* Windows and notes can be dragged anywhere in this full-width area. */}
       <div data-drag-bounds className="relative">
-        <div className="section-shell pb-24 pt-14 lg:pb-16">
+        <div className="section-shell pb-24 pt-5 lg:pb-16">
+          <div className="os-menubar mb-8">
+            <MenuBar />
+          </div>
           <h2 id="about-title" className="sr-only">
             About Saravana
           </h2>
-          <div className="os-desktop relative flex origin-top flex-col gap-6 lg:block lg:h-[min(860px,calc(100svh-6rem))] lg:min-h-[740px]">
+          <div className="os-desktop relative flex origin-top flex-col gap-6 lg:block lg:h-[min(860px,calc(100svh-12rem))] lg:min-h-[700px]">
             {win(
               'about',
               <>
@@ -233,7 +246,7 @@ export default function About() {
                     <span className="text-[clamp(1.6rem,2.3vw,2.2rem)] leading-none">
                       <Counter value={stat.value} decimals={stat.decimals} />
                     </span>
-                    {stat.unit && <span className="text-sm text-crimson">{stat.unit}</span>}
+                    {stat.unit && <span className="text-sm text-crimson-bright">{stat.unit}</span>}
                   </p>
                   <p className="mt-2 text-[0.7rem] leading-snug text-muted">{stat.short ?? stat.label}</p>
                 </div>
@@ -267,7 +280,7 @@ export default function About() {
               ))}
             </nav>
           </div>
-          <p className="mt-6 hidden text-center text-sm text-ink/60 lg:block">
+          <p className="on-scene mt-6 hidden text-center text-sm text-ink/75 lg:block">
             Drag the windows and notes anywhere, close them, or type <code className="font-mono text-sky">help</code> in
             the terminal.
           </p>

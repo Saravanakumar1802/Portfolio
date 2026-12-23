@@ -1,8 +1,9 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { FiBookOpen, FiGitBranch, FiGitCommit } from 'react-icons/fi'
-import { gsap, useGSAP } from '../../lib/gsap'
+import { gsap, ScrollTrigger, useGSAP } from '../../lib/gsap'
 import { site } from '../../data/site'
 import SectionTitle from '../ui/SectionTitle'
+import { worlds } from '../../three/world/worlds'
 
 const LANE_COLORS = {
   interface: '#7cc4ff',
@@ -88,11 +89,29 @@ function Rail({ height, color, commits = 0, top = false, bottom = false }) {
   )
 }
 
-function BranchRow({ branch }) {
+// `module` is the memory module that lights up while the row is being read.
+function BranchRow({ branch, module }) {
   const row = useRef(null)
   const [ref, height] = useHeight()
   const color = LANE_COLORS[branch.id]
   const measured = height > 0
+
+  useGSAP(
+    () => {
+      const focus = (index) => worlds.machine && (worlds.machine.focus.ram = index)
+      ScrollTrigger.create({
+        trigger: row.current,
+        start: 'top 58%',
+        end: 'bottom 58%',
+        onToggle: ({ isActive }) => {
+          focus(isActive ? module : -1)
+          if (isActive) worlds.machine?.fire('ram')
+        },
+      })
+      return () => focus(-1)
+    },
+    { scope: row },
+  )
 
   // Set up once the rail exists (it renders after the first measurement).
   useGSAP(
@@ -179,7 +198,7 @@ export default function Experience() {
       mm.add('(prefers-reduced-motion: no-preference)', () => {
         gsap.utils.toArray('article', root.current).forEach((card) => {
           gsap.from(card, {
-            autoAlpha: 0,
+            opacity: 0,
             x: 40,
             duration: 0.9,
             scrollTrigger: { trigger: card, start: 'top 85%', once: true },
@@ -205,15 +224,17 @@ export default function Experience() {
           intro={experience.summary}
         />
 
-        <ol className="mt-16">
+        <ol className="mt-16 lg:max-w-[50rem]">
           <EndRow kind="head">
-            <p className="font-mono text-xs text-crimson">HEAD → main · {experience.period}</p>
-            <p className="display mt-2 text-3xl text-ink sm:text-4xl">{experience.title}</p>
-            <p className="mt-1 text-lg text-muted">{experience.company}</p>
+            <div className="on-scene">
+              <p className="font-mono text-xs text-[#ff7a8c]">HEAD → main · {experience.period}</p>
+              <p className="display mt-2 text-3xl text-ink sm:text-4xl">{experience.title}</p>
+              <p className="mt-1 text-lg text-ink/80">{experience.company}</p>
+            </div>
           </EndRow>
 
-          {experience.branches.map((branch) => (
-            <BranchRow key={branch.id} branch={branch} />
+          {experience.branches.map((branch, i) => (
+            <BranchRow key={branch.id} branch={branch} module={i} />
           ))}
 
           <EndRow kind="root">

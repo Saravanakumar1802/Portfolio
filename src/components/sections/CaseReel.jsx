@@ -21,15 +21,18 @@ import {
 } from 'react-icons/fi'
 import { gsap, ScrollTrigger, useGSAP } from '../../lib/gsap'
 import { caseStudies } from '../../data/projects'
+import { useCoveredBy } from '../../hooks/useCoveredBy'
 import { useInViewport } from '../../hooks/useInViewport'
 import { useReducedMotion } from '../../hooks/useMediaQuery'
+import { useStudio } from '../../lib/store'
 import BrowserChrome, { Shot } from '../ui/BrowserChrome'
+import { worlds } from '../../three/world/worlds'
 
 const COUNT = caseStudies.length
 
 // Each slide's colour theme, as RGB triplets so CSS can add alpha.
 const THEMES = {
-  crimson: { '--accent': '232 54 79', '--accent-edge': '125 20 36', '--accent-ink': '#fff' },
+  crimson: { '--accent': '222 48 74', '--accent-edge': '125 20 36', '--accent-ink': '#fff' },
   sun: { '--accent': '255 209 102', '--accent-edge': '158 110 24', '--accent-ink': '#0b1020' },
 }
 
@@ -52,20 +55,23 @@ const pad = (n) => String(n).padStart(2, '0')
 function LoopPreview({ project, active, onOpen }) {
   const video = useRef(null)
   const reducedMotion = useReducedMotion()
+  const paused = useStudio((s) => s.calm)
+  const inside = useStudio((s) => s.revealed)
   const inView = useInViewport(video, { margin: '100px' })
 
   useEffect(() => {
     const el = video.current
-    if (inView && active && !reducedMotion) el.play().catch(() => {})
+    if (inView && active && !reducedMotion && !paused) el.play().catch(() => {})
     else el.pause()
-  }, [inView, active, reducedMotion])
+  }, [inView, active, reducedMotion, paused])
 
   return (
     <div className="group relative aspect-video overflow-hidden bg-midnight">
       <video
         ref={video}
         className="h-full w-full object-cover object-top"
-        poster={project.image.lg}
+        // Not before the 3D world has arrived: a poster cannot load lazily.
+        poster={inside ? project.image.lg : undefined}
         muted
         loop
         playsInline
@@ -74,7 +80,7 @@ function LoopPreview({ project, active, onOpen }) {
       >
         <source src={project.preview} type="video/mp4" />
       </video>
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-midnight/80 via-transparent to-transparent" />
+      <div className="reel-shade" />
       <span className="glass absolute left-4 top-4 inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium text-ink">
         <span className="relative flex h-2 w-2">
           <span className="reel-accent-bg absolute inline-flex h-full w-full animate-ping rounded-full opacity-70" />
@@ -133,7 +139,9 @@ function Flow({ project }) {
               >
                 <Icon aria-hidden="true" />
               </span>
-              <span className={`text-[0.68rem] leading-tight sm:text-xs ${last ? 'font-semibold text-ink' : 'text-muted'}`}>
+              <span
+                className={`text-[0.68rem] leading-tight sm:text-xs ${last ? 'font-semibold text-ink' : 'text-muted'}`}
+              >
                 {name}
               </span>
             </li>
@@ -151,6 +159,7 @@ function Viewer({ dialogRef, view, setView }) {
   const index = view?.index ?? null
   const shots = project?.gallery.length ?? 0
   const item = project && index > 0 ? project.gallery[index - 1] : null
+  useCoveredBy(Boolean(project))
   const step = (by) => setView((v) => ({ ...v, index: ((v.index - 1 + by + shots) % shots) + 1 }))
 
   useEffect(() => {
@@ -360,6 +369,7 @@ export default function CaseReel() {
         if (nearest !== current) {
           current = nearest
           setActive(nearest)
+          worlds.machine?.fire('gpu')
         }
         fills.current.forEach((fill, i) => {
           if (fill) fill.style.transform = `scaleX(${Math.max(0, 1 - Math.abs(i - pos))})`
@@ -368,31 +378,34 @@ export default function CaseReel() {
 
       // Every slide reacts to its distance from centre: the window swings in
       // on a hinge, the copy trails behind it and the big numeral drifts the
-      // other way, so the two layers pass each other with depth.
+      // other way, so the two layers pass each other with depth. The styles are
+      // written directly: this runs on every scroll frame, and each gsap.set()
+      // from a callback would be kept by the GSAP context until the page closes.
+      const fade = (node, opacity) => {
+        node.style.opacity = opacity
+        node.style.visibility = opacity > 0 ? 'inherit' : 'hidden'
+      }
       const render = (pos, moveSlides) => {
         parts.forEach(({ slide, media, copy, num, glow }, i) => {
           const d = i - pos
           const a = Math.min(Math.abs(d), 1)
-          if (moveSlides) gsap.set(slide, { xPercent: -pos * 100 })
-          gsap.set(media, {
-            xPercent: d * 12,
-            rotationY: -d * 24,
-            scale: 1 - a * 0.14,
-            transformPerspective: 1600,
-            transformOrigin: d > 0 ? '0% 50%' : '100% 50%',
-          })
-          gsap.set(copy, { xPercent: d * 38, autoAlpha: Math.max(0, 1 - a * 1.35) })
-          gsap.set(num, { xPercent: -d * 30, autoAlpha: 1 - a })
-          gsap.set(glow, { opacity: 1 - a })
+          if (moveSlides) slide.style.transform = `translate(${-pos * 100}%)`
+          media.style.transformOrigin = d > 0 ? '0% 50%' : '100% 50%'
+          media.style.transform = `translate(${d * 12}%) perspective(1600px) rotateY(${-d * 24}deg) scale(${1 - a * 0.14})`
+          copy.style.transform = `translate(${d * 38}%)`
+          fade(copy, Math.max(0, 1 - a * 1.35))
+          num.style.transform = `translate(${-d * 30}%)`
+          fade(num, 1 - a)
+          glow.style.opacity = 1 - a
         })
         sync(pos)
       }
 
-      // render() runs from scroll callbacks, outside the matchMedia context,
-      // so its inline styles are cleared by hand when a mode is torn down.
       const clear = () => {
-        parts.forEach(({ slide, media, copy, num, glow }) => {
-          gsap.set([slide, media, copy, num, glow], { clearProps: 'transform,opacity,visibility' })
+        parts.forEach((part) => {
+          Object.values(part).forEach(({ style }) => {
+            style.transform = style.transformOrigin = style.opacity = style.visibility = ''
+          })
         })
       }
 
@@ -431,30 +444,33 @@ export default function CaseReel() {
       })
 
       // Native swipe carousel: effects follow the track's own scroll.
-      mm.add('not all and (min-width: 1024px) and (min-height: 720px) and (prefers-reduced-motion: no-preference)', () => {
-        const el = track.current
-        const motion = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-        let frame = 0
-        const onScroll = () => {
-          cancelAnimationFrame(frame)
-          frame = requestAnimationFrame(() => {
-            const pos = el.scrollLeft / Math.max(1, el.clientWidth)
-            if (motion) render(pos, false)
-            else sync(pos)
-          })
-        }
-        onScroll()
-        el.addEventListener('scroll', onScroll, { passive: true })
-        return () => {
-          cancelAnimationFrame(frame)
-          el.removeEventListener('scroll', onScroll)
-          clear()
-        }
-      })
+      mm.add(
+        'not all and (min-width: 1024px) and (min-height: 720px) and (prefers-reduced-motion: no-preference)',
+        () => {
+          const el = track.current
+          const motion = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          let frame = 0
+          const onScroll = () => {
+            cancelAnimationFrame(frame)
+            frame = requestAnimationFrame(() => {
+              const pos = el.scrollLeft / Math.max(1, el.clientWidth)
+              if (motion) render(pos, false)
+              else sync(pos)
+            })
+          }
+          onScroll()
+          el.addEventListener('scroll', onScroll, { passive: true })
+          return () => {
+            cancelAnimationFrame(frame)
+            el.removeEventListener('scroll', onScroll)
+            clear()
+          }
+        },
+      )
 
       mm.add('(prefers-reduced-motion: no-preference)', () => {
         gsap.from('.reel-panel', {
-          autoAlpha: 0,
+          opacity: 0,
           y: 70,
           scale: 0.96,
           duration: 1.2,
@@ -506,7 +522,7 @@ export default function CaseReel() {
     >
       <div ref={stage} className="reel-stage">
         <div
-          className="reel-panel relative overflow-hidden rounded-[2rem] border border-line"
+          className="reel-panel relative overflow-clip rounded-[2rem] border border-line"
           style={THEMES[caseStudies[active].accent]}
         >
           <div className="relative z-10 flex items-center justify-between gap-4 px-4 pt-4 sm:px-6 sm:pt-5 lg:px-8">
@@ -520,7 +536,10 @@ export default function CaseReel() {
               <span className="hidden sm:inline">Featured case studies</span>
             </p>
             <div className="flex items-center gap-3">
-              <span className="reel-hint hidden items-center gap-2 text-xs text-muted sm:inline-flex" aria-hidden="true">
+              <span
+                className="reel-hint hidden items-center gap-2 text-xs text-muted sm:inline-flex"
+                aria-hidden="true"
+              >
                 {pinned ? 'Scroll to flip' : 'Swipe to flip'}
                 <FiArrowRight className="reel-hint-arrow" />
               </span>

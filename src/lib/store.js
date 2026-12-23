@@ -21,8 +21,12 @@ function createStore(initial) {
 }
 
 export const studio = createStore({
-  // 0 → 1 while the 3D chunk downloads and shaders compile.
+  // The 3D world can run; set to false if the browser refuses a context.
+  webgl: 'WebGL2RenderingContext' in window,
+  // 0 → 1 while the 3D chunk downloads and shaders compile, and the steps that
+  // are done: engine, room, character, ready (see lib/sceneLoader.js).
   loadProgress: 0,
+  milestones: {},
   // The loader has finished and revealed the page.
   revealed: false,
   // The canvas compiled and rendered its first frames.
@@ -31,6 +35,10 @@ export const studio = createStore({
   avatarReady: false,
   // Character story: 'waiting' | 'enter' | 'greet' | 'toChair' | 'work' | 'break'
   phase: 'waiting',
+  // Something covers the whole page (a dialog), so the canvas can rest.
+  covered: false,
+  // Ongoing motion paused by the visitor (mirrored in frame.calm).
+  calm: false,
   // Text shown in the character's speech bubble ('' hides it).
   speech: '',
   lampOn: true,
@@ -39,18 +47,38 @@ export const studio = createStore({
   skipToken: 0,
 })
 
-// Toolkit keyboard: which skill is highlighted, a token bumped per press, and
-// how far the board has swung up as its section scrolls in (0 → 1).
-export const keyboard = createStore({ activeId: null, pressId: null, pressToken: 0, entry: 1 })
-
-export function useKeyboard(selector) {
-  return useSyncExternalStore(keyboard.subscribe, () => selector(keyboard.get()))
-}
-
 // Values written every frame live outside React state entirely.
 export const frame = {
+  // Scroll position in pixels, and where that puts the visitor on the trip
+  // (see lib/journey.js), eased. `heroProgress` is the part inside the hero.
+  scroll: 0,
+  place: 0,
   heroProgress: 0,
+  world: 'studio',
   pointer: { x: 0, y: 0 },
+  // The pointer is a mouse, which can hover.
+  hovering: false,
+  // When the visitor last scrolled or moved the pointer.
+  touched: 0,
+  // The camera is still catching up with the scroll position.
+  busy: false,
+  // Set by in-page navigation: go there at once instead of flying.
+  jump: false,
+  jumped: false,
+  // A flight to another section (see lib/travel.js) and its speed, negative
+  // on the way back out.
+  travel: null,
+  rush: 0,
+  // Light washing over the picture (0 … 1), fading by itself.
+  flash: 0,
+  calm: false,
+}
+
+export function setCalm(calm) {
+  frame.calm = calm
+  frame.touched = performance.now()
+  document.documentElement.toggleAttribute('data-calm', calm)
+  studio.set({ calm })
 }
 
 export function useStudio(selector) {

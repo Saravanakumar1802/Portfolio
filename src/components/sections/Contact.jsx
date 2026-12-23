@@ -5,6 +5,7 @@ import { useInViewport } from '../../hooks/useInViewport'
 import { useReducedMotion } from '../../hooks/useMediaQuery'
 import SectionTitle from '../ui/SectionTitle'
 import { gsap, useGSAP } from '../../lib/gsap'
+import { worlds } from '../../three/world/worlds'
 import avatar from '../../assets/optimized/profile-640.webp'
 
 const OPENERS = [
@@ -122,6 +123,8 @@ export default function Contact() {
         publicKey: site.emailjs.publicKey,
       })
       form.current.reset()
+      // Off it goes: a burst of light through the optical link.
+      worlds.machine?.fire('net')
       setMessages((m) => [
         ...m,
         {
@@ -144,10 +147,6 @@ export default function Contact() {
 
   return (
     <section id="contact" aria-labelledby="contact-title" className="relative overflow-x-clip py-28 sm:py-36">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-0 left-0 h-[30rem] w-[40rem] rounded-full bg-sky/10 blur-[120px]"
-      />
       <div className="section-shell grid items-start gap-14 lg:grid-cols-[1fr_1.05fr]">
         <div className="lg:sticky lg:top-24">
           <SectionTitle
@@ -173,7 +172,7 @@ export default function Contact() {
                   target="_blank"
                   rel="noreferrer"
                   aria-label={social.name}
-                  className="grid h-12 w-12 place-items-center rounded-full border border-line text-lg text-ink transition hover:-translate-y-1 hover:border-white/30 hover:bg-raised"
+                  className="glass grid h-12 w-12 place-items-center rounded-full text-lg text-ink transition hover:-translate-y-1 hover:border-white/30"
                 >
                   <social.icon aria-hidden="true" />
                 </a>
@@ -183,7 +182,7 @@ export default function Contact() {
               <a
                 href={`mailto:${site.email}`}
                 aria-label="Email"
-                className="grid h-12 w-12 place-items-center rounded-full border border-line text-lg text-ink transition hover:-translate-y-1 hover:border-white/30 hover:bg-raised"
+                className="glass grid h-12 w-12 place-items-center rounded-full text-lg text-ink transition hover:-translate-y-1 hover:border-white/30"
               >
                 <FiMail aria-hidden="true" />
               </a>
@@ -193,11 +192,17 @@ export default function Contact() {
 
         <div
           ref={chat}
-          className="chat-window overflow-hidden rounded-[1.75rem] border border-line bg-surface/90 shadow-[0_40px_90px_-30px_rgb(0_0_0/0.85)] backdrop-blur-xl"
+          className="chat-window overflow-hidden rounded-[1.75rem] border border-line bg-surface/[0.97] shadow-[0_40px_90px_-30px_rgb(0_0_0/0.85)]"
         >
           <div className="flex items-center gap-3 border-b border-line bg-raised/60 px-5 py-4">
             <span className="relative">
-              <img src={avatar} alt="" className="h-11 w-11 rounded-full object-cover object-top" />
+              <img
+                src={avatar}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="h-11 w-11 rounded-full object-cover object-top"
+              />
               <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-surface bg-mint" />
             </span>
             <div className="leading-tight">
@@ -234,7 +239,7 @@ export default function Contact() {
                   required
                   autoComplete="name"
                   placeholder="Your name"
-                  className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-ink placeholder:text-muted/70 focus:border-sky/60 focus:outline-none"
+                  className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-ink placeholder:text-muted focus:border-sky/60 focus:outline-none"
                 />
               </label>
               <label className="block">
@@ -245,7 +250,7 @@ export default function Contact() {
                   required
                   autoComplete="email"
                   placeholder="you@email.com"
-                  className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-ink placeholder:text-muted/70 focus:border-sky/60 focus:outline-none"
+                  className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-ink placeholder:text-muted focus:border-sky/60 focus:outline-none"
                 />
               </label>
             </div>
@@ -257,7 +262,7 @@ export default function Contact() {
                   required
                   rows={2}
                   placeholder="Type a message…"
-                  className="block w-full resize-none rounded-xl border border-line bg-surface px-4 py-3 text-ink placeholder:text-muted/70 focus:border-sky/60 focus:outline-none"
+                  className="block w-full resize-none rounded-xl border border-line bg-surface px-4 py-3 text-ink placeholder:text-muted focus:border-sky/60 focus:outline-none"
                   onKeyDown={(event) => {
                     if (event.key === 'Enter' && !event.shiftKey) {
                       event.preventDefault()

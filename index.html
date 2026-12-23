@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="canonical" href="https://portfolio-saravana.netlify.app/" />
     <meta name="theme-color" content="#0b1020" />
     <meta
@@ -17,12 +18,12 @@
       property="og:description"
       content="A 3D night studio built in the browser. Meet Saravana, see the work, and say hello."
     />
-    <meta property="og:image" content="https://portfolio-saravana.netlify.app/social-preview.png" />
-    <meta property="og:image:alt" content="Saravana's 3D studio: a character at a desk with glowing monitors" />
+    <meta property="og:image" content="https://portfolio-saravana.netlify.app/social-preview.jpg" />
+    <meta property="og:image:alt" content="Saravana's 3D studio: Saravana coding at his desk at night" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Saravana Kumar · Full-stack developer, web designer & AI app builder" />
     <meta name="twitter:description" content="A 3D night studio built in the browser." />
-    <meta name="twitter:image" content="https://portfolio-saravana.netlify.app/social-preview.png" />
+    <meta name="twitter:image" content="https://portfolio-saravana.netlify.app/social-preview.jpg" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -39,44 +40,379 @@
       }
     </script>
     <title>Saravana Kumar · Full-stack developer, web designer & AI app builder</title>
-    <link rel="preload" href="/models/saravana.glb" as="fetch" crossorigin />
+    <!-- Every visit needs these; the code that asks for them arrives later. -->
+    <link
+      rel="preload"
+      href="/node_modules/@fontsource-variable/syne/files/syne-latin-wght-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="preload" href="/src/assets/studio/room.glbz" as="fetch" crossorigin fetchpriority="low" />
+    <link rel="preload" href="/src/assets/studio/avatar.glbz" as="fetch" crossorigin fetchpriority="low" />
     <style>
-      /* Paint the brand background and the loader's progress track before
-         CSS/JS arrive; the React loader takes over at the same spot. */
-      html,
-      body {
+      /* The loader: a photo of the studio, visible before any other CSS or
+         JavaScript. src/lib/boot.js switches the lights on as loading goes. */
+      html {
         background: #0b1020;
+        scrollbar-gutter: stable;
+      }
+      body.is-loading {
+        overflow: hidden;
+      }
+      #boot,
+      #boot * {
+        box-sizing: border-box;
       }
       #boot {
         position: fixed;
         inset: 0;
         z-index: 100;
-        background:
-          radial-gradient(40% 40% at 50% 45%, rgb(124 196 255 / 0.084), transparent 70%),
-          radial-gradient(30% 30% at 58% 52%, rgb(232 54 79 / 0.084), transparent 70%), #0b1020;
-      }
-      #boot i {
-        position: absolute;
-        left: 50%;
-        bottom: 9vh;
-        width: min(18rem, 70vw);
-        height: 3px;
-        margin-left: max(-9rem, -35vw);
-        border-radius: 999px;
-        background: rgb(255 255 255 / 0.1);
         overflow: hidden;
+        background: #05070f;
+        color: #eef1fb;
+        font:
+          400 1rem/1.5 'Onest Variable',
+          'Segoe UI',
+          system-ui,
+          sans-serif;
       }
-      #boot i::after {
-        content: '';
+      #boot[data-state] {
+        pointer-events: none;
+      }
+      #boot picture,
+      #boot img,
+      #boot .shade {
         position: absolute;
         inset: 0;
-        background: linear-gradient(90deg, transparent, #e8364f, transparent);
-        transform: translateX(-100%);
-        animation: boot 1.1s ease-in-out infinite;
+        width: 100%;
+        height: 100%;
+        max-width: none;
+        object-fit: cover;
       }
-      @keyframes boot {
-        to {
-          transform: translateX(100%);
+      /* As tall as the canvas that takes over, also below a phone's address bar. */
+      #boot picture {
+        height: 100lvh;
+      }
+      #boot .shade {
+        background:
+          linear-gradient(75deg, rgb(4 6 16 / 0.62), transparent 46%),
+          radial-gradient(ellipse 78% 88% at 50% 50%, transparent 45%, rgb(3 5 12 / 0.4));
+        transition: opacity 0.6s;
+      }
+      #boot[data-state='open'] .shade {
+        opacity: 0.6;
+      }
+
+      /* The lit picture, once per lamp, seen through a mask of what it lights. */
+      #boot .light {
+        opacity: 0;
+        transition: opacity 0.35s;
+      }
+      #boot .engine img {
+        -webkit-mask: url(/src/assets/loader/wide-screens.webp) center / cover no-repeat;
+        mask: url(/src/assets/loader/wide-screens.webp) center / cover no-repeat;
+      }
+      #boot .room img {
+        -webkit-mask: url(/src/assets/loader/wide-neon.webp) center / cover no-repeat;
+        mask: url(/src/assets/loader/wide-neon.webp) center / cover no-repeat;
+      }
+      #boot .character img {
+        -webkit-mask: url(/src/assets/loader/wide-lamp.webp) center / cover no-repeat;
+        mask: url(/src/assets/loader/wide-lamp.webp) center / cover no-repeat;
+      }
+      @media (max-aspect-ratio: 4/5) {
+        #boot .engine img {
+          -webkit-mask-image: url(/src/assets/loader/tall-screens.webp);
+          mask-image: url(/src/assets/loader/tall-screens.webp);
+        }
+        #boot .room img {
+          -webkit-mask-image: url(/src/assets/loader/tall-neon.webp);
+          mask-image: url(/src/assets/loader/tall-neon.webp);
+        }
+        #boot .character img {
+          -webkit-mask-image: url(/src/assets/loader/tall-lamp.webp);
+          mask-image: url(/src/assets/loader/tall-lamp.webp);
+        }
+      }
+      #boot:has(#light-engine:checked) .engine,
+      #boot:has(#light-room:checked) .room,
+      #boot:has(#light-character:checked) .character,
+      #boot:has(#light-ready:checked) .ready,
+      #boot[data-state] .light {
+        opacity: 1;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        /* Gas tubes need a few tries. */
+        #boot:has(#light-room:checked) .room {
+          animation: strike 0.5s steps(1);
+        }
+      }
+      @keyframes strike {
+        0% {
+          opacity: 0;
+        }
+        10% {
+          opacity: 0.85;
+        }
+        20% {
+          opacity: 0.2;
+        }
+        45% {
+          opacity: 0.9;
+        }
+        55% {
+          opacity: 0.35;
+        }
+        70% {
+          opacity: 1;
+        }
+      }
+
+      #boot .panel {
+        position: absolute;
+        left: max(1.25rem, calc((100vw - 1240px) / 2));
+        bottom: max(1.5rem, 9vh);
+        width: min(23.5rem, 100vw - 2.5rem);
+        transition: opacity 0.3s;
+      }
+      #boot[data-state] .panel {
+        opacity: 0;
+      }
+      /* The mark: its letters come on with the first lamps, its cursor blinks
+         until everything is there. */
+      #boot .mark {
+        display: block;
+        height: 2.1rem;
+        margin: 0 0 1rem;
+        overflow: visible;
+        fill: #4a5788;
+      }
+      #boot .mark path {
+        transition: fill 0.25s;
+      }
+      #boot:has(#light-engine:checked) .mark :first-child,
+      #boot:has(#light-room:checked) .mark :nth-child(2) {
+        fill: #fff;
+        filter: drop-shadow(0 0 9px rgb(190 214 255 / 0.55));
+      }
+      #boot .mark :last-child {
+        fill: #ff3353;
+        filter: drop-shadow(0 0 10px rgb(255 51 83 / 0.75));
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        #boot:not(:has(#light-ready:checked)) .mark :last-child {
+          animation: caret 1.06s steps(1) infinite;
+        }
+      }
+      @keyframes caret {
+        50% {
+          opacity: 0.15;
+        }
+      }
+      #boot .name {
+        margin: 0 0 1.1rem;
+        font:
+          700 2.5rem/0.95 'Syne Variable',
+          'Segoe UI',
+          sans-serif;
+        letter-spacing: -0.035em;
+      }
+      #boot .name b {
+        display: block;
+        color: #de304a;
+      }
+      #boot .plate {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 0.4rem;
+        padding: 0.95rem 0.6rem 0.7rem;
+        border-radius: 18px;
+        background: linear-gradient(165deg, rgb(44 53 90 / 0.86), rgb(15 19 38 / 0.92));
+        box-shadow:
+          inset 0 1px 0 rgb(255 255 255 / 0.16),
+          inset 0 0 0 1px rgb(143 155 189 / 0.14),
+          0 22px 44px rgb(0 0 0 / 0.5);
+      }
+      #boot .switch {
+        display: grid;
+        justify-items: center;
+        gap: 0.15rem;
+        font-size: 0.86rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      /* A rocker switch: the slab tips, the pilot light comes on. */
+      #boot .switch input {
+        appearance: none;
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: 2.7rem;
+        height: 4rem;
+        margin: 0 0 0.35rem;
+        border-radius: 11px;
+        background: #04060d;
+        box-shadow:
+          inset 0 3px 7px #000,
+          0 1px 0 rgb(255 255 255 / 0.12);
+        cursor: pointer;
+      }
+      #boot .switch input:focus-visible {
+        outline: 3px solid #7cc4ff;
+        outline-offset: 3px;
+      }
+      #boot .switch input::before {
+        content: '';
+        width: 2.2rem;
+        height: 3.5rem;
+        border-radius: 8px;
+        background: linear-gradient(#10152a, #1b2240 46%, #34406d 54%, #46538a);
+        box-shadow: inset 0 -2px 0 rgb(255 255 255 / 0.14);
+        transform: perspective(11rem) rotateX(15deg);
+        transition: transform 0.13s;
+      }
+      #boot .switch input:checked::before {
+        background: linear-gradient(#56649f, #3d4a7c 46%, #1b2240 54%, #12182f);
+        box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.2);
+        transform: perspective(11rem) rotateX(-15deg);
+      }
+      #boot .switch input::after {
+        content: '';
+        position: absolute;
+        top: 0.8rem;
+        width: 0.34rem;
+        height: 0.34rem;
+        border-radius: 50%;
+        background: #3f4a74;
+      }
+      #boot .switch input:checked::after {
+        background: #b5ffdc;
+        box-shadow: 0 0 9px 2px #5ee0a8;
+      }
+      #boot .state {
+        display: flex;
+        justify-content: space-between;
+        margin: 1.1rem 0 0.55rem;
+        font-size: 0.95rem;
+        font-variant-numeric: tabular-nums;
+      }
+      #boot progress {
+        appearance: none;
+        display: block;
+        width: 100%;
+        height: 4px;
+        border: 0 solid;
+        border-radius: 99px;
+        overflow: clip;
+        background: rgb(255 255 255 / 0.16);
+      }
+      #boot progress::-webkit-progress-bar {
+        background: transparent;
+      }
+      #boot progress::-webkit-progress-value {
+        border-radius: 99px;
+        background: linear-gradient(90deg, #e8364f, #ff8a9a);
+        transition: inline-size 0.5s ease-out;
+      }
+      #boot progress::-moz-progress-bar {
+        border-radius: 99px;
+        background: linear-gradient(90deg, #e8364f, #ff8a9a);
+      }
+      #boot .facts {
+        min-height: 1.5em;
+        margin: 0.7rem 0 0;
+        font:
+          500 0.62rem/1.5 'Martian Mono Variable',
+          ui-monospace,
+          Consolas,
+          monospace;
+        letter-spacing: -0.03em;
+        color: #a5b0cf;
+      }
+      #boot .skip {
+        margin-top: 1rem;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: #7cc4ff;
+        font: inherit;
+        font-size: 0.95rem;
+        text-decoration: underline;
+        text-underline-offset: 0.25em;
+        cursor: pointer;
+      }
+      #boot .skip[hidden] {
+        display: none;
+      }
+
+      /* Never seen. Chrome compiles a program for every kind of drawing it has
+         not met before; those that would stall the first scroll are drawn here
+         instead, while the photo stands still. */
+      #boot .swatches {
+        position: absolute;
+        opacity: 0.01;
+      }
+      #boot .swatches * {
+        position: absolute;
+        width: 640px;
+        height: 268px;
+        border-radius: 22px;
+        overflow: hidden;
+      }
+      #boot .swatches b > * {
+        left: -20px;
+        top: 40px;
+      }
+      #boot .swatches u {
+        border-radius: 0;
+      }
+      #boot:has(#light-ready:checked) .swatches i {
+        background: radial-gradient(closest-side, rgb(0 0 0 / 0.3), rgb(0 0 0 / 0.2) 50%, transparent);
+      }
+      #boot:has(#light-ready:checked) .swatches b > * {
+        background: linear-gradient(0deg, rgb(0 0 0 / 0.3), transparent 50%);
+      }
+
+      /* Slow connection: the photo stands in behind the page until the scene
+         is there. */
+      #boot[data-state='early'] {
+        z-index: 5;
+      }
+      #boot[data-state='early'] .shade {
+        background: linear-gradient(90deg, rgb(11 16 32 / 0.8), rgb(11 16 32 / 0.45));
+      }
+      @media (max-aspect-ratio: 4/5) {
+        #boot .panel {
+          left: 1.25rem;
+          bottom: max(1.5rem, 5vh);
+          width: auto;
+          right: 1.25rem;
+          max-width: 30rem;
+        }
+        #boot .shade {
+          background: linear-gradient(rgb(4 6 16 / 0) 45%, rgb(4 6 16 / 0.72));
+        }
+        #boot .facts {
+          min-height: 3em;
+        }
+      }
+      /* A phone on its side: no room for the mark above the name. */
+      @media (max-height: 27.5rem) {
+        #boot .mark {
+          display: none;
+        }
+      }
+      @media (max-height: 22rem) {
+        #boot .panel {
+          bottom: 1rem;
+        }
+        #boot .name {
+          margin-bottom: 0.6rem;
+          font-size: 1.6rem;
+        }
+        #boot .name b {
+          display: inline;
         }
       }
     </style>
@@ -85,11 +421,72 @@
         #boot {
           display: none;
         }
+        body.is-loading {
+          overflow: auto;
+        }
       </style></noscript
     >
   </head>
-  <body>
-    <div id="boot" aria-hidden="true"><i></i></div>
+  <body class="is-loading">
+    <div id="boot" role="region" aria-label="Loading the studio">
+      <picture>
+        <source media="(max-aspect-ratio: 4/5)" srcset="/src/assets/loader/tall-dark.webp" />
+        <img src="/src/assets/loader/wide-dark.webp" alt="" fetchpriority="high" />
+      </picture>
+      <picture class="light engine">
+        <source media="(max-aspect-ratio: 4/5)" srcset="/src/assets/loader/tall-lit.webp" />
+        <img src="/src/assets/loader/wide-lit.webp" alt="" />
+      </picture>
+      <picture class="light room">
+        <source media="(max-aspect-ratio: 4/5)" srcset="/src/assets/loader/tall-lit.webp" />
+        <img src="/src/assets/loader/wide-lit.webp" alt="" />
+      </picture>
+      <picture class="light character">
+        <source media="(max-aspect-ratio: 4/5)" srcset="/src/assets/loader/tall-lit.webp" />
+        <img src="/src/assets/loader/wide-lit.webp" alt="" />
+      </picture>
+      <picture class="light ready">
+        <source media="(max-aspect-ratio: 4/5)" srcset="/src/assets/loader/tall-lit.webp" />
+        <img src="/src/assets/loader/wide-lit.webp" alt="" />
+      </picture>
+      <div class="shade"></div>
+      <div class="swatches">
+        <i></i><b><u></u><s></s></b>
+      </div>
+      <div class="panel">
+        <svg class="mark" viewBox="0 0 157.2 100" aria-hidden="true">
+          <path d="M0 0L0 37L42 72.3L42 80L0 80L0 100L62 100L62 63L20 27.7L20 20L62 20L62 0z" />
+          <path d="M100 52L157.2 100L157.2 73.9L128.7 50L157.2 26.1L157.2 0L100 48z" />
+          <path d="M74 100L94 100L94 0L74 0z" />
+        </svg>
+        <p class="name">Saravana <b>Kumar</b></p>
+        <div class="plate">
+          <label class="switch">
+            <input id="light-engine" type="checkbox" role="switch" />
+            Screens
+          </label>
+          <label class="switch">
+            <input id="light-room" type="checkbox" role="switch" />
+            Neon
+          </label>
+          <label class="switch">
+            <input id="light-character" type="checkbox" role="switch" />
+            Lamp
+          </label>
+          <label class="switch">
+            <input id="light-ready" type="checkbox" role="switch" />
+            Ceiling
+          </label>
+        </div>
+        <div class="state">
+          <label for="boot-progress">Starting the 3D engine</label>
+          <span aria-hidden="true">0%</span>
+        </div>
+        <progress id="boot-progress" max="100" value="2"></progress>
+        <p class="facts" aria-hidden="true"></p>
+        <button class="skip" type="button" hidden>Go in now, the scene will follow</button>
+      </div>
+    </div>
     <div id="root"></div>
     <noscript>
       Saravana Kumar — full-stack developer, web designer and AI app builder. Please enable JavaScript to enter the 3D

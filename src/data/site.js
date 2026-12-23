@@ -21,6 +21,12 @@ export const site = {
     'Prompt engineering is just API design with feelings.',
     'This whole room is built in code.',
   ],
+  // … and when someone clicks his rubber duck.
+  duckLines: [
+    'I explain every bug to the duck. Usually the duck finds it.',
+    'Careful, that’s my senior reviewer.',
+    'That duck has read every line of this site.',
+  ],
   about: {
     file: 'about.txt',
     heading: 'Designer’s eye, engineer’s hands.',

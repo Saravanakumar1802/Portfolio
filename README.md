@@ -1,6 +1,6 @@
-﻿# Saravana Kumar — "After Hours" portfolio
+# Saravana Kumar — "After Hours" portfolio
 
-A portfolio set in a 3D night studio. A realistic, rigged 3D Saravana walks in, waves, introduces himself, sits down in his gaming chair, rolls up to the desk and starts typing. Scroll and the camera dives into his monitor, which opens on a desktop-style About page (with a working terminal), followed by Experience, Work, Toolkit and Contact.
+A portfolio that starts in a night studio and continues inside the computer on its desk. A realistic 3D character walks in, says hello, sits down and types. Scroll, and the camera goes over his shoulder, through the pixels of his monitor and down the display cable onto a motherboard. There every section of the page has its own station: the processor (About), the memory (Experience), the graphics chip (Work), twenty labelled chips (Toolkit) and the optical link out (Contact).
 
 ## Run
 
@@ -16,59 +16,138 @@ On Windows PowerShell with script restrictions, use `npm.cmd`.
 
 ## Stack
 
-React 19 · Vite · Tailwind CSS v4 · three.js + React Three Fiber + drei · postprocessing · GSAP (ScrollTrigger) · EmailJS.
+React 19 · Vite · Tailwind CSS v4 · three.js + React Three Fiber · GSAP (ScrollTrigger) · EmailJS. The 3D assets are built offline with Blender's Python module.
 
 ## What's where
 
-| Path | What it does |
-| --- | --- |
-| `src/data/` | **All content.** Identity, about, experience, stats, projects, skills, character config. Edit text here, not in components. |
-| `src/components/loader/StudioLoader.jsx` | The loader: an isometric CSS-3D studio that assembles itself with real load progress (fonts → 3D chunk → avatar → shader compile), lights up, and the camera dives in. |
-| `src/components/layout/SectionTransition.jsx` | Shutter transition used for every in-page navigation (dock, buttons, links). |
-| `src/components/ui/Terminal.jsx` | The interactive terminal in About (`help`, `whoami`, `skills`, `projects`, `leetcode`, `sudo hire-me`, …). |
-| `src/components/sections/` | Hero, About (SaravanaOS desktop), Experience (commit graph), Projects (stacked windows + launchpad), Skills, Contact (chat). |
-| `src/three/HeroScene.jsx` | The hero canvas: quality tiers, shader pre-compile, ready signal. |
-| `src/three/studio/` | Every prop in the room: walls, window and rain, desk, monitors with live screens, keyboard, lamp, chair, PC, plant. |
-| `src/three/character/` | The character. `Character` runs the story and interactions, `GlbAvatar` loads the rigged model, `overlays` layers head-look, typing fingers, blinks and lip movement on top of the clips. `ProceduralAvatar` is a code-built fallback. |
-| `scripts/avatar/` | The pipeline that builds `public/models/saravana.glb` (see below). |
-| `src/three/camera/CameraRig.jsx` | Intro dolly, scroll dive into the monitor, pointer parallax, portrait framing. |
-| `src/three/layout.js` | Every position in the room plus the camera shots, in metres. |
-| `src/three/skills/` | The 3D keyboard in the Toolkit section. |
+| Path                                                               | What it does                                                                                                                                                                                  |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/data/`                                                        | **All content.** Identity, about, experience, projects, skills, captions of the ride. Edit text here, not in components.                                                                      |
+| `index.html`, `src/lib/boot.js`                                    | The loader: a photo of the dark studio whose lights go on as loading advances.                                                                                                                |
+| `src/lib/journey.js`                                               | Turns the scroll position into a place on the trip. Camera, light and electricity follow that one number.                                                                                     |
+| `src/components/sections/`                                         | Hero, About (a desktop with a working terminal), Experience (commit graph), Projects, Skills, Contact (chat).                                                                                 |
+| `src/components/world/WorldLayer.jsx`                              | The one canvas behind the whole page, and when it may rest.                                                                                                                                   |
+| `src/three/World.jsx`                                              | Sets up the 3D world, prepares it behind the loader, then brings in the computer's inside.                                                                                                    |
+| `src/lib/travel.js`, `src/components/layout/SectionTransition.jsx` | Choosing a section: the camera's flight there and what the page does meanwhile.                                                                                                               |
+| `src/three/world/`                                                 | The studio: the illuminated name (`Sign.js`), baked light, rain on the window, floor mirror, live screens, clickable objects. Also the render loop and picture pipeline shared by all worlds. |
+| `src/three/character/`                                             | The character. `Director` runs the story, `Gaze`, `Face` and `Hands` layer looking, speaking and typing on top of the recorded motion.                                                        |
+| `src/three/machine/`                                               | The ride through the cable and the motherboard: electricity, chips, fans, camera route.                                                                                                       |
+| `src/three/camera/CameraRig.jsx`                                   | The studio camera, from the loader's photo to the dive into the monitor.                                                                                                                      |
+| `src/three/layout.js`                                              | Positions in the room and the camera's shots, in metres.                                                                                                                                      |
+| `src/assets/studio/`, `machine/`, `loader/`                        | Built files. The scripts in `scripts/` make them (see below); don't edit them by hand.                                                                                                        |
 
-Performance notes:
-- three.js and R3F are lazy chunks. They download while the loader is showing; the first paint only loads React, GSAP and the app.
-- Canvases stop rendering when off-screen.
-- `PerformanceMonitor` drops post-processing and pixel ratio on slow devices.
-- Room textures are painted on canvases at runtime (no downloads); the only 3D asset is the meshopt-compressed character GLB (~1.8 MB, WebP textures), loaded behind the loader.
-- The story, camera intro and animations advance on one capped frame clock, so a stalled frame slows the scene rather than making the character jump.
-- `prefers-reduced-motion` skips the walk-in and the scroll dive. If WebGL is missing, a static fallback is shown.
+## How it works
 
-Dev-only helpers (stripped from production builds):
-- `?pose=idle|wave|talk|walk` freezes the character at the greeting spot.
-- `?cam=x,y,z,tx,ty,tz` pins the camera.
+**The light is baked, the switches are real.** Each light in a world (lamp, neon, monitor, PC and so on) was path-traced on its own and stored in light maps and vertex colours. The shader adds them up, so switching off the lamp also takes away the light it bounced around the room. Reflections come from a photo of each world; the parquet has a real mirror.
 
-## The 3D character
+**One clock.** Story, camera, typing and physics advance together, so a slow frame slows the scene instead of tearing it. A letter appears on the monitor when its key goes down under the right finger.
 
-`public/models/saravana.glb` (≈1.8 MB) is built from **Microsoft Rocketbox** (MIT licence, see `public/models/LICENSE-Rocketbox.txt`): the `Male_Adult_04` avatar — curly black hair and beard — with motion-captured clips (idle, walk, wave, talk, sit, sit-at-desk). The outfit is recoloured to match the profile photo (red shirt, cream trousers, white sneakers) and only 8 of the 175 facial blend shapes are kept (blinks, jaw, smile, vowels) for blinking and lip movement.
+**Menus fly.** Choosing a section sends the camera along the same route as scrolling, only much faster: out of the room, through the cable, across the board. The page jumps while it is out of sight. Going back up plays in reverse.
 
-On top of the clips, the site layers head-turns that follow the cursor, finger-level typing, natural blinking and lip movement while he speaks. The story, camera and animations all run on one frame clock, so a slow frame never makes him skip.
+**The headline is an object.** The name in the hero is a sign with metal letters and lit faces. It hangs exactly where the page has its `<h1>`, which stays there for screen readers and for browsers without WebGL.
 
-### Rebuilding it
+**Only what is seen gets drawn.** The studio, the cable and the board share one canvas and only one of them is drawn at a time. The canvas rests in hidden tabs, behind windows that cover it, and when nothing moves. If a device cannot keep up, `quality.js` lowers the internal resolution in small steps.
 
-Get the source files from the [Rocketbox repo](https://github.com/microsoft/Microsoft-Rocketbox): `Assets/Avatars/Adults/Male_Adult_04/Export/Male_Adult_04_facial.fbx`, its `Textures/` folder, and the clips from `Assets/Animations/` (`m_idle_neutral_01`, `m_wave_01`, `m_gestic_talk_neutral_01`, `m_sit_chair_idle_neutral_01`, `m_sit_table_idle_neutral_01` from the `_static` folder; `m_walk_neutral_01` from the `_xy` folder). Then:
+**The loader is the scene.** `index.html` shows the photo before any script arrives. Every finished step switches on one light, and the switches on the plate work by hand too. The live scene then starts on exactly the picture in the photo. After five seconds visitors can go in without waiting.
+
+**For everyone.** The pause button stops everything that moves by itself. With `prefers-reduced-motion` the studio is a still picture and the page below it is flat. Without WebGL a photo takes its place. All content works by keyboard and screen reader in every mode.
+
+## Developer helpers
+
+On the dev server only; they are stripped from production builds.
+
+- `?cam=x,y,z,tx,ty,tz` pins the studio camera.
+- `window.__place = 2` holds the trip at one place (`0` hero, `0.5` monitor, `0.78` board, `2` About … `6` Contact); `undefined` releases it.
+- `window.__photograph` takes the pictures described below.
+
+## Rebuilding the 3D assets
+
+Only needed to change the models or their light. You need Python with `bpy` (5.3), `numpy`, `scipy`, `pillow`, `fonttools`, `brotli` and `skia-pathops`, and the sources listed under Credits. `<…>` are folders of your choice outside the repository.
+
+### Studio
+
+Textures go into `<assets>/tex/<name>/`, models (glTF) into `<assets>/model/<name>/`.
 
 ```sh
-python scripts/avatar/textures.py <Textures dir> <tex out dir>          # recolour + WebP (needs Pillow, numpy)
-node scripts/avatar/fbx-to-glb.mjs Male_Adult_04_facial.fbx raw.glb   idle=m_idle_neutral_01.max.fbx walk=m_walk_neutral_01.max.fbx wave=m_wave_01.max.fbx   talk=m_gestic_talk_neutral_01.max.fbx sit=m_sit_chair_idle_neutral_01.max.fbx type=m_sit_table_idle_neutral_01.max.fbx
-node scripts/avatar/build-avatar.mjs raw.glb <tex out dir> public/models/saravana.glb
+python scripts/studio/art.py node_modules/@fontsource-variable <assets>/art src/assets/studio/studio.json   # posters, rug, key legends, fonts
+python scripts/studio/atlas.py <assets>/model <assets>/atlas
+python scripts/studio/city.py --out city.png --width 2048
+python scripts/studio/build.py --assets <assets> --city city.png --out studio.blend
+python scripts/studio/bake.py prepare studio.blend <work>
+python scripts/studio/bake.py light <work> lamp --samples 80 --vsamples 160   # then base decor monitor key neon pc lightning
+python scripts/studio/bake.py ao <work>
+python scripts/studio/export.py <work> <export>
+node scripts/studio/pack.mjs <export>/room.raw.glb src/assets/studio/room.glbz
+node scripts/studio/pack.mjs <export>/chair.raw.glb src/assets/studio/chair.glbz
+python scripts/studio/webtex.py <assets> <export> city.png src/assets/studio
+cp <export>/studio.json src/assets/studio/
 ```
 
-`fbx-to-glb.mjs` also strips the walk's forward root motion so it plays in place; it logs the stride speed that `walkSpeed` in `src/data/character.js` should match.
+After changing one small thing, `bake.py light … --only vtx --objects <bucket>` lights just that part again and keeps the rest.
 
-### Using a model of yourself later
+### Motherboard
 
-Any rigged humanoid GLB works through `src/data/character.js`: set `url`, the `clips` name map, `walkSpeed`, and `seatBack`/`seatOffset` so the hips land on the cushion. For a face-accurate model, take front/side/back photos in an A-pose and use an image-to-3D tool (Meshy, Tripo, or the free Hunyuan3D / TRELLIS Spaces) plus Mixamo for rigging. Dev helpers: `?pose=idle|wave|talk|walk` freezes him facing the camera; `?cam=x,y,z,tx,ty,tz` pins the camera.
+```sh
+python scripts/machine/pcb.py <assets>/art/mesh-font.ttf <assets>/art/mono-font.ttf <art>
+python scripts/machine/build.py --art <art> --out machine.blend
+python scripts/studio/bake.py prepare machine.blend <work>   # then `light` for each group, as above
+python scripts/studio/export.py <work> <export> machine
+node scripts/studio/pack.mjs <export>/machine.raw.glb src/assets/machine/machine.glbz
+python scripts/machine/webtex.py <art> <export> src/assets/machine
+cp <export>/machine.json <art>/routes.json src/assets/machine/
+```
+
+### Character
+
+Its likeness comes from a 3D model of Saravana, `src/assets/3D-model.glb`. That file (34 MB) is only the source for these scripts, so it is not part of the repository; the site never loads it. `likeness.py` pulls an animated base head onto the model's face, so blinking, speech and gaze keep working, `hair.py` turns its hair and beard into thin strands, and `textures.py` carries the skin tone over to neck, arms and hands. `face-points.json` holds matching points on both faces; it has to be made again for another model.
+
+Skeleton, body, clothes and motion come from the [Rocketbox repository](https://github.com/microsoft/Microsoft-Rocketbox): the avatar `Male_Adult_08` (`_facial.fbx` and textures) and the male clips `idle_neutral_01`, `walk_neutral_01`, `walk_stop`, `turn_left_120`, `turn_right_90`, `wave_01`, `gestic_talk_relaxed_01`, `sit_down_chair_left`, `sit_chair_idle_neutral_01`, `sit_table_idle_neutral_01`, `sit_table_idle_touch_hair`, `sit_table_gestic_thoughtful`.
+
+The shirt gets its folds from a cloth simulation. `cloth.py` lets it settle in three poses (standing, typing, waving) and stores each as a shape; `src/three/character/Drape.js` blends them by how the limbs are held and adds breathing and a swinging hem.
+
+```sh
+node scripts/avatar/extract.mjs mesh Male_Adult_08_facial.fbx <dump>/a08
+node scripts/avatar/extract.mjs clips <dump>/clips <clip.fbx>...
+python scripts/avatar/assemble.py <dump> src/assets/3D-model.glb <out>
+python scripts/avatar/textures.py <Male_Adult_08 textures> src/assets/3D-model.glb <out>/avatar.npz src/assets/studio
+python scripts/avatar/performance.py <dump>/clips <out>/avatar.npz <out>/motion.npz
+for pose in stand type wave; do
+  python scripts/avatar/cloth.py <out>/avatar.npz <out>/motion.npz $pose <out>/cloth_$pose.npz
+done
+python scripts/avatar/pack-avatar.py <out>/avatar.npz <out>/raw.glb <out>/motion.npz <out>/cloth_stand.npz <out>/cloth_type.npz <out>/cloth_wave.npz
+node scripts/avatar/pack-avatar.mjs <out>/raw.glb src/assets/studio/avatar.glbz
+```
+
+### Sign and logo
+
+```sh
+python scripts/studio/sign.py node_modules/@fontsource-variable/syne/files/syne-latin-wght-normal.woff2 sign.raw.glb src/assets/studio/sign-light.webp
+node scripts/studio/pack.mjs sign.raw.glb src/assets/studio/sign.glbz
+python scripts/brand/logo.py <renders>
+python scripts/brand/pack-logo.py <renders> src/assets/brand public
+```
+
+The outline of the mark is in `scripts/studio/shapes.py`. The chair, the guitar, the logo, `public/favicon.svg` and the loader in `index.html` all use it.
+
+### Photos
+
+The reflections and the loader show the finished worlds, so take them again after any visible change. In the console of the dev server:
+
+```js
+await __photograph.room() // room-light.png and irradiance.json
+await __photograph.board() // board-light.png
+await __photograph.stills() // the loader's shots
+await __photograph.desk() // with reduced motion emulated: the picture for browsers without WebGL
+```
+
+Save the first two as WebP next to the other files of their world. `python scripts/studio/stills.py <shots> src/assets/loader` turns the rest into the loader's pictures and light masks.
 
 ## Contact form
 
 The chat in Contact sends through EmailJS. Its keys are in `src/data/site.js`. Keep the field names `user_name`, `user_email` and `message`: the EmailJS template depends on them.
+
+## Credits
+
+- Character: face, hair, beard and skin tone after Saravana's own 3D model. Skeleton, body, clothes and motion: [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), MIT licence (`public/licenses/rocketbox.txt`), reworked as described above.
+- From [Poly Haven](https://polyhaven.com), CC0. Models: `desk_lamp_arm_01`, `Camera_01`, `boombox`, `brass_diya_lantern`, `modern_wooden_cabinet`, `potted_plant_02`, `potted_plant_04`, `wall_clock`, `pachira_aquatica_01`, `carved_wooden_elephant`, `rubber_duck_toy`, `stationery_supplies`. Textures: `herringbone_parquet`, `smoked_walnut_veneer`, `beige_wall_001`, `polar_fleece`, `rough_linen`, `brown_leather`, `scuba_suede`, `curly_teddy_natural`.
+- Everything else in both worlds, including the guitar, the PlayStation 5 and its controller, is modelled by the scripts in `scripts/`. PlayStation and DualSense are trademarks of Sony Interactive Entertainment, which has nothing to do with this site.

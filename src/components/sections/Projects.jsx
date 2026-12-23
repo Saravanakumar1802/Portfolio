@@ -3,7 +3,9 @@ import { FiArrowUpRight, FiGithub, FiServer, FiX } from 'react-icons/fi'
 import { gsap, ScrollTrigger, useGSAP } from '../../lib/gsap'
 import { projects } from '../../data/projects'
 import SectionTitle from '../ui/SectionTitle'
+import { useCoveredBy } from '../../hooks/useCoveredBy'
 import { useTilt } from '../../hooks/useTilt'
+import { worlds } from '../../three/world/worlds'
 import BrowserChrome, { Shot } from '../ui/BrowserChrome'
 import CaseReel from './CaseReel'
 
@@ -11,6 +13,22 @@ const flagship = projects.featured.filter((p) => p.tier === 'flagship')
 const lab = [...projects.featured.filter((p) => p.tier !== 'flagship'), ...projects.mini]
 const STACK_TOP = 88
 const STACK_STEP = 26
+
+// Walking back with the keyboard can land on a window that a later one has slid
+// over. The page then goes to where that window lies free. Its place comes from
+// the windows before it: a stuck element no longer knows where it belongs.
+function uncover(event) {
+  const card = event.currentTarget
+  const next = card.nextElementSibling
+  const covered = next && next.getBoundingClientRect().top < event.target.getBoundingClientRect().bottom
+  if (!covered || !event.target.matches(':focus-visible')) return
+  let top = card.parentElement.getBoundingClientRect().top + window.scrollY
+  for (let c = card.previousElementSibling; c; c = c.previousElementSibling) {
+    top += c.offsetHeight + parseFloat(getComputedStyle(c).marginBottom)
+  }
+  const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  window.scrollTo({ top: top - parseFloat(card.style.top), behavior: smooth ? 'smooth' : 'instant' })
+}
 
 function Links({ project }) {
   return (
@@ -48,7 +66,7 @@ function FlagshipCard({ project, index }) {
           <div className="flex flex-col justify-between gap-6 p-6 sm:p-8">
             <div>
               <p className="flex items-center gap-3 text-sm text-muted">
-                <span className="font-mono text-crimson">{String(index + 1).padStart(2, '0')}</span>
+                <span className="font-mono text-crimson-bright">{String(index + 1).padStart(2, '0')}</span>
                 {project.kind}
               </p>
               <h3 className="display mt-3 text-[clamp(2rem,4vw,3.2rem)] text-ink">{project.title}</h3>
@@ -71,6 +89,7 @@ function FlagshipCard({ project, index }) {
 }
 
 function QuickLook({ project, dialogRef, onClose }) {
+  useCoveredBy(Boolean(project))
   return (
     <dialog
       ref={dialogRef}
@@ -146,6 +165,8 @@ export default function Projects() {
                 start: 'top bottom',
                 end: `top ${STACK_TOP + (i + 1) * STACK_STEP}px`,
                 scrub: 0.3,
+                // Each window that lands sends a job to the graphics chip.
+                onLeave: () => worlds.machine?.fire('gpu'),
               },
             })
             .fromTo(win, { scale: 1 }, { scale: 0.9 + i * 0.02 }, 0)
@@ -154,7 +175,7 @@ export default function Projects() {
       })
       mm.add('(prefers-reduced-motion: no-preference)', () => {
         gsap.from('.launch-tile', {
-          autoAlpha: 0,
+          opacity: 0,
           y: 40,
           scale: 0.9,
           stagger: 0.06,
@@ -191,6 +212,7 @@ export default function Projects() {
               key={project.id}
               className="stack-card mb-10 last:mb-0 lg:sticky lg:mb-[14vh]"
               style={{ top: STACK_TOP + i * STACK_STEP }}
+              onFocus={uncover}
             >
               <div className="project-window relative origin-top will-change-transform">
                 <FlagshipCard project={project} index={i} />
@@ -204,12 +226,12 @@ export default function Projects() {
         </div>
 
         <div className="launchpad mt-32">
-          <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="on-scene flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="eyebrow">The lab</p>
               <h3 className="display mt-3 text-[clamp(2rem,4.5vw,3.25rem)]">Experiments & smaller builds.</h3>
             </div>
-            <p className="max-w-sm text-muted">Tap any app for a quick look.</p>
+            <p className="max-w-sm text-ink/80">Tap any app for a quick look.</p>
           </div>
           <ul className="mt-10 grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 lg:grid-cols-4">
             {lab.map((project) => (
@@ -228,8 +250,8 @@ export default function Projects() {
                       className="aspect-[4/3] w-full object-cover object-top transition duration-700 group-hover:scale-105"
                     />
                   </span>
-                  <span className="mt-3 block font-semibold text-ink">{project.title}</span>
-                  <span className="block text-sm text-muted">{project.kind}</span>
+                  <span className="on-scene mt-3 block font-semibold text-ink">{project.title}</span>
+                  <span className="on-scene block text-sm text-ink/75">{project.kind}</span>
                 </button>
               </li>
             ))}

@@ -1,111 +1,176 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { gsap, ScrollTrigger } from '../../lib/gsap'
-import { jumpTo, navigateTo, setNavigationHandler } from '../../lib/navigation'
+import { jumpTo, navigateTo, setNavigationHandler, topOf } from '../../lib/navigation'
+import { frame } from '../../lib/store'
+import { depart } from '../../lib/travel'
 import { SECTIONS } from '../../data/sections'
+import { useLiveWorld } from '../../hooks/useLiveWorld'
 import { useReducedMotion } from '../../hooks/useMediaQuery'
 
-// The liquid edge of a wave layer, in a 0–100 viewBox. `edge` is where the
-// wave front sits; `bulge` lifts its middle so the front reads as fluid.
-const covering = (edge, bulge) => `M0 100 L0 ${edge} Q50 ${edge - bulge} 100 ${edge} L100 100 Z`
-const leaving = (edge, bulge) => `M0 0 L100 0 L100 ${edge} Q50 ${edge - bulge} 0 ${edge} Z`
-const bulgeAt = (edge) => 26 * Math.sin(((100 - edge) / 100) * Math.PI)
+// The name is drawn several times over, one behind the other: at speed the
+// copies string out behind it, and close up again as it slows down.
+const ECHOES = [3, 2, 1, 0]
 
-// Animates one wave layer's path from bottom to top.
-function wave(path, shape, vars) {
-  const state = { edge: 100 }
-  return gsap.to(state, {
-    edge: 0,
-    ...vars,
-    onUpdate: () => path.setAttribute('d', shape(state.edge, bulgeAt(state.edge))),
-  })
+// Seconds into the flight. A new section takes the browser a moment to paint;
+// that falls between the signal's arrival and the name.
+const JUMP = 0.2
+const NAME = 0.32
+
+// Not quite 0: a browser does not paint what cannot be seen.
+const UNSEEN = 0.002
+
+const page = () => [document.getElementById('main'), document.querySelector('footer')].filter(Boolean)
+
+// Sections that can be seen now, with the point of each that lies in the middle
+// of the window. A pinned one must keep still: scaling would unpin it.
+function visible() {
+  const middle = window.innerHeight / 2
+  return SECTIONS.map(({ id }) => document.getElementById(id))
+    .filter((node) => {
+      const { top, bottom } = node?.getBoundingClientRect() ?? {}
+      return bottom > 0 && top < window.innerHeight && !node.querySelector('.pin-spacer')
+    })
+    .map((node) => ({ node, origin: `50% ${middle - node.getBoundingClientRect().top}px` }))
 }
 
-// Every in-page navigation plays this: a two-tone liquid wave rises in the
-// direction of travel, the destination's title flips in letter by letter,
-// the page jumps underneath, then the wave washes away and the section settles.
+// Every in-page navigation is a flight. A signal leaves the button that was
+// used, what is on screen rushes past, the camera races along the board (or
+// back out of the monitor into the room), the destination's name flies through
+// and the section opens up where it lands. Going back up, all of it reverses.
 export default function SectionTransition() {
   const root = useRef(null)
-  const svg = useRef(null)
-  const lead = useRef(null)
-  const body = useRef(null)
   const busy = useRef(false)
+  const queued = useRef(null)
   const reducedMotion = useReducedMotion()
+  const live = useLiveWorld()
   const [section, setSection] = useState(SECTIONS[0])
   // A pending run: set on click, played once React has rendered its title.
   const [run, setRun] = useState(null)
 
   useEffect(() => {
-    const go = (id) => {
-      if (busy.current) return
+    const go = (id, origin) => {
       const next = SECTIONS.find((s) => s.id === id)
-      const target = document.getElementById(id)
-      if (reducedMotion || !next || !target || !root.current) {
+      if (reducedMotion || !next || !document.getElementById(id) || !root.current) {
         jumpTo(id)
         return
       }
+      // Another choice in mid-flight is taken up on arrival.
+      if (busy.current) {
+        queued.current = id
+        return
+      }
       busy.current = true
+      const box = origin?.getBoundingClientRect()
+      const from = box?.width
+        ? { x: box.left + box.width / 2, y: box.top + box.height / 2 }
+        : { x: window.innerWidth / 2, y: window.innerHeight }
       setSection(next)
-      setRun({ id, goingUp: target.getBoundingClientRect().top < 0 })
+      setRun({ id, from })
     }
     return setNavigationHandler(go)
   }, [reducedMotion])
 
-  // The title letters are keyed per section, so the timeline must be built
-  // after the new letters exist in the DOM.
+  // The title is keyed per section, so the timeline must be built after it
+  // exists in the DOM.
   useLayoutEffect(() => {
     if (!run) return
-    const { id, goingUp } = run
+    const { id, from } = run
     const target = document.getElementById(id)
-    // Travel direction decides which way the wave rolls.
-    gsap.set(svg.current, { scaleY: goingUp ? -1 : 1 })
-
+    const scroll = topOf(id)
+    // Paused motion stays paused: then the page only fades across.
+    const flying = live && !frame.calm
+    const { seconds, direction } = flying
+      ? depart(scroll)
+      : { seconds: frame.calm ? 0.3 : 1.15, direction: scroll < window.scrollY ? -1 : 1 }
+    const ahead = direction > 0
     const q = gsap.utils.selector(root)
-    const letters = q('.transition-letter')
-    const meta = q('.transition-meta')
-    const line = q('.transition-line')
+    const [copies, meta, spark] = [q('.flight-copy'), q('.flight-meta'), q('.flight-spark')]
+    const middle = { x: window.innerWidth / 2, y: window.innerHeight / 2 }
+    const angle = (Math.atan2(middle.y - from.y, middle.x - from.x) * 180) / Math.PI
+    const land = seconds - 0.18
 
-    gsap
-      .timeline({
-        onComplete: () => {
-          busy.current = false
-          gsap.set(root.current, { visibility: 'hidden' })
-          setRun(null)
-        },
-      })
+    const timeline = gsap.timeline({
+      onComplete: () => {
+        busy.current = false
+        setRun(null)
+        const next = queued.current
+        queued.current = null
+        if (next && next !== id) navigateTo(next)
+      },
+    })
+    timeline
       .set(root.current, { visibility: 'visible' })
-      .set([lead.current, body.current], { attr: { d: covering(100, 0) } })
-      .add(wave(lead.current, covering, { duration: 0.75, ease: 'power3.inOut' }), 0)
-      .add(wave(body.current, covering, { duration: 0.75, ease: 'power3.inOut' }), 0.12)
-      .fromTo(
-        letters,
-        { yPercent: 70, rotateX: -100, opacity: 0 },
-        { yPercent: 0, rotateX: 0, opacity: 1, duration: 0.7, stagger: 0.035, ease: 'back.out(1.6)' },
-        0.5,
-      )
-      .fromTo(meta, { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, stagger: 0.07 }, 0.55)
-      .fromTo(line, { scaleX: 0 }, { scaleX: 1, duration: 0.6, ease: 'power2.inOut' }, 0.65)
+      .to(page(), { opacity: UNSEEN, duration: JUMP, ease: 'power1.in' }, 0)
       .add(() => {
         jumpTo(id)
         ScrollTrigger.update()
-      }, 1.15)
-      // Exit: title lifts away, the dark body clears first, the crimson trails.
-      .to(letters, { yPercent: -70, rotateX: 100, opacity: 0, duration: 0.45, stagger: 0.02, ease: 'power2.in' }, 1.45)
-      .to([...meta, ...line], { y: -14, opacity: 0, duration: 0.35 }, 1.45)
-      .set([lead.current, body.current], { attr: { d: leaving(100, 0) } }, 1.75)
-      .add(wave(body.current, leaving, { duration: 0.75, ease: 'power3.inOut' }), 1.75)
-      .add(wave(lead.current, leaving, { duration: 0.75, ease: 'power3.inOut' }), 1.85)
-      .add(() => {
-        // The destination settles into place as it is revealed.
-        if (id === 'home') return
-        gsap.fromTo(
-          target,
-          { y: goingUp ? -50 : 50, scale: 0.985 },
-          { y: 0, scale: 1, duration: 1, ease: 'expo.out', clearProps: 'transform' },
+        // Painted now, in its final size, instead of all at once on arrival.
+        target.style.willChange = 'transform'
+      }, JUMP)
+
+    if (!frame.calm) {
+      visible().forEach(({ node, origin }) => {
+        if (node === target) return
+        timeline
+          .set(node, { transformOrigin: origin }, 0)
+          .to(node, { scale: ahead ? 1.14 : 0.9, duration: JUMP, ease: 'power2.in' }, 0)
+          .set(node, { clearProps: 'transform,transformOrigin' }, JUMP + 0.02)
+      })
+      timeline
+        .fromTo(
+          spark,
+          { x: from.x, y: from.y, rotation: angle, scaleX: 0.3, scaleY: 1, opacity: 1 },
+          { x: middle.x, y: middle.y, scaleX: 5, scaleY: 0.4, duration: JUMP, ease: 'power2.in' },
+          0,
         )
-      }, 1.8)
+        .to(spark, { opacity: 0, duration: 0.12 }, JUMP)
+        .fromTo(
+          copies,
+          { scale: ahead ? 0.06 : 4.2, opacity: 0 },
+          { scale: 1, duration: 0.55, stagger: { each: 0.045, from: 'end' }, ease: 'expo.out' },
+          NAME,
+        )
+        .to(
+          copies,
+          { opacity: (i) => [0.14, 0.26, 0.5, 1][i], duration: 0.2, stagger: { each: 0.045, from: 'end' } },
+          NAME,
+        )
+        .fromTo(meta, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.35, ease: 'power2.out' }, NAME + 0.18)
+        .to(meta, { opacity: 0, duration: 0.18 }, land - 0.12)
+        .to(
+          copies,
+          { scale: ahead ? 4.2 : 0.06, duration: 0.42, stagger: { each: 0.035, from: 'end' }, ease: 'power3.in' },
+          land - 0.2,
+        )
+        .to(copies, { opacity: 0, duration: 0.2, stagger: { each: 0.035, from: 'end' }, ease: 'power1.in' }, land)
+      if (!live)
+        timeline
+          .fromTo(q('.flight-dark'), { opacity: 0 }, { opacity: 1, duration: JUMP }, 0)
+          .to(q('.flight-dark'), { opacity: 0, duration: 0.45 }, land + 0.1)
+    }
+
+    timeline.to(page(), { opacity: 1, duration: 0.5, ease: 'power2.out', clearProps: 'opacity' }, land + 0.08)
+    // It opens up from where the flight came.
+    if (!frame.calm && id !== SECTIONS[0].id)
+      timeline.fromTo(
+        target,
+        { scale: ahead ? 0.9 : 1.1, transformOrigin: `50% ${middle.y}px` },
+        {
+          scale: 1,
+          duration: 0.85,
+          ease: 'expo.out',
+          clearProps: 'transform,transformOrigin,willChange',
+          // Not before the jump, which measures where the section is.
+          immediateRender: false,
+        },
+        land + 0.08,
+      )
+    else timeline.set(target, { clearProps: 'willChange' }, land + 0.1)
+    timeline.set(root.current, { visibility: 'hidden' }, land + 0.6)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one flight per click
   }, [run])
 
-  // Every in-page link uses the transition.
+  // Every in-page link flies.
   useEffect(() => {
     const onClick = (event) => {
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return
@@ -113,42 +178,33 @@ export default function SectionTransition() {
       const id = link?.getAttribute('href').slice(1)
       if (!id || id === 'main' || !SECTIONS.some((s) => s.id === id)) return
       event.preventDefault()
-      navigateTo(id)
+      navigateTo(id, link)
     }
     document.addEventListener('click', onClick)
     return () => document.removeEventListener('click', onClick)
   }, [])
 
-  const index = SECTIONS.findIndex((s) => s.id === section.id) + 1
-  const Icon = section.icon
-
   return (
-    <div ref={root} className="invisible fixed inset-0 z-[90]" aria-hidden="true">
-      <svg ref={svg} className="absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none">
-        <path ref={lead} fill="#e8364f" />
-        <path ref={body} fill="#0b1020" />
-      </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center gap-5 px-6 text-center">
-        <div className="transition-meta flex items-center gap-3 font-mono text-sm text-muted">
-          <span className="text-crimson">{String(index).padStart(2, '0')}</span>
-          <span className="h-px w-10 bg-white/20" />
-          <span>{String(SECTIONS.length).padStart(2, '0')}</span>
-        </div>
-        <span className="transition-meta grid h-16 w-16 place-items-center rounded-2xl bg-crimson text-3xl text-white shadow-[0_10px_0_#7d1424,0_24px_50px_-10px_rgb(232_54_79/0.6)]">
-          <Icon />
-        </span>
-        <h2
-          className="display flex text-[clamp(3.2rem,11vw,9rem)] leading-none text-ink"
-          style={{ perspective: '900px' }}
-        >
-          {Array.from(section.label).map((letter, i) => (
-            <span key={`${section.id}-${i}`} className="transition-letter inline-block origin-bottom">
-              {letter}
+    <div ref={root} className="pointer-events-none invisible fixed inset-0 z-[45] overflow-clip" aria-hidden="true">
+      {!live && <div className="flight-dark absolute inset-0 bg-midnight" />}
+      <span className="flight-spark" />
+      <div
+        key={section.id}
+        className="absolute inset-0 grid place-content-center justify-items-center gap-6 text-center"
+      >
+        <p className="display grid text-[clamp(2.7rem,12.5vw,11.5rem)] leading-none [&>*]:[grid-area:1/1]">
+          {ECHOES.map((echo) => (
+            <span key={echo} className="flight-copy" data-echo={echo || undefined}>
+              {section.label}
             </span>
           ))}
-        </h2>
-        <span className="transition-line block h-[3px] w-[min(22rem,60vw)] origin-left rounded-full bg-gradient-to-r from-crimson via-sun to-sky" />
-        <p className="transition-meta text-lg text-muted">{section.tagline}</p>
+        </p>
+        <p className="flight-meta flex items-center gap-3 font-mono text-sm text-ink sm:text-base">
+          <span className="text-crimson">
+            {String(SECTIONS.indexOf(section) + 1).padStart(2, '0')}/{String(SECTIONS.length).padStart(2, '0')}
+          </span>
+          {section.tagline}
+        </p>
       </div>
     </div>
   )

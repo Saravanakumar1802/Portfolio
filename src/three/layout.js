@@ -43,11 +43,10 @@ export const ROUTE = {
 
 // Camera shots: position + look-at target.
 export const SHOTS = {
-  intro: { position: [-1.2, 3.4, 10.5], target: [0.3, 1.2, -0.4] },
-  wide: { position: [-0.7, 1.75, 5.7], target: [0.32, 1.0, -0.35] },
+  intro: { position: [-1.0, 1.85, 6.2], target: [0.28, 1.08, -0.4] },
+  wide: { position: [-0.8, 1.68, 5.25], target: [0.24, 1.04, -0.35] },
+  greet: { position: [-0.62, 1.55, 4.0], target: [0.12, 1.12, -0.2] },
   desk: { position: [-1.75, 1.65, 2.15], target: [0.6, 1.0, -0.75] },
-  shoulder: { position: [0.42, 1.48, 0.62], target: [0.78, 1.08, -1.3] },
-  screen: { position: [0.78, 1.1, -1.02], target: [0.78, 1.1, -1.5] },
 }
 
 export const COLORS = {

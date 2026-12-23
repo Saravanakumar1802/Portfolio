@@ -5,6 +5,9 @@ node_modules
 dist
 dist-ssr
 
+# Python caches (scripts/)
+__pycache__
+
 # logs
 logs
 *.log

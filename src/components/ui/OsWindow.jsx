@@ -64,6 +64,7 @@ export default function OsWindow({
     })
   }
 
+  // The dots are small, their buttons are not: a finger or a shaky hand hits them.
   const light = (color, label, onClick) =>
     onClose ? (
       <button
@@ -71,10 +72,15 @@ export default function OsWindow({
         aria-label={`${label} ${title}`}
         onPointerDown={(event) => event.stopPropagation()}
         onClick={onClick}
-        className="grid h-3 w-3 place-items-center rounded-full text-[8px] font-bold leading-none text-black/0 transition hover:text-black/60"
-        style={{ background: color }}
+        className="group grid h-6 w-6 place-items-center focus-visible:-outline-offset-2 pointer-coarse:h-10 pointer-coarse:w-8"
       >
-        {label === 'Close' ? '×' : label === 'Minimise' ? '−' : '+'}
+        <span
+          aria-hidden="true"
+          className="grid h-3 w-3 place-items-center rounded-full text-[8px] font-bold leading-none text-black/0 transition group-hover:text-black/60 group-focus-visible:text-black/60"
+          style={{ background: color }}
+        >
+          {label === 'Close' ? '×' : label === 'Minimise' ? '−' : '+'}
+        </span>
       </button>
     ) : (
       <span className="h-3 w-3 rounded-full" style={{ background: color }} />
@@ -82,13 +88,16 @@ export default function OsWindow({
 
   return (
     <div ref={frame} className={`os-window ${className}`} onPointerDown={bringToFront}>
-      <div className="os-window-inner flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-surface/90 shadow-[0_30px_80px_-20px_rgb(0_0_0/0.75)] backdrop-blur-xl">
+      <div className="os-window-inner flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-surface/[0.97] shadow-[0_30px_80px_-20px_rgb(0_0_0/0.75)]">
         <div
           className={`flex shrink-0 select-none items-center gap-3 border-b border-line bg-raised/70 px-3.5 py-2.5 ${draggable ? 'lg:cursor-grab lg:active:cursor-grabbing' : ''}`}
           {...(draggable ? handle : {})}
           style={{ touchAction: 'pan-y' }}
         >
-          <span className="flex gap-1.5" aria-hidden={onClose ? undefined : 'true'}>
+          <span
+            className={onClose ? '-my-1.5 -ml-1.5 flex pointer-coarse:-my-3 pointer-coarse:-ml-2.5' : 'flex gap-3'}
+            aria-hidden={onClose ? undefined : 'true'}
+          >
             {light('#ff5f57', 'Close', hide(false))}
             {light('#febc2e', 'Minimise', hide(true))}
             {light('#28c840', 'Focus', bringToFront)}

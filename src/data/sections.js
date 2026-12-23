@@ -6,7 +6,7 @@ export const SECTIONS = [
   { id: 'about', label: 'About', icon: FiUser, tagline: 'Booting SaravanaOS' },
   { id: 'experience', label: 'Experience', icon: FiGitBranch, tagline: '2.3 years of commits' },
   { id: 'work', label: 'Work', icon: FiGrid, tagline: 'Things I’ve shipped' },
-  { id: 'skills', label: 'Toolkit', icon: FiCommand, tagline: 'One key away' },
+  { id: 'skills', label: 'Toolkit', icon: FiCommand, tagline: 'Wired in' },
   { id: 'contact', label: 'Contact', icon: FiMessageCircle, tagline: 'Let’s build something' },
 ]
 

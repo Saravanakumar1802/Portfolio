@@ -1,16 +1,18 @@
 import { useEffect, useState } from 'react'
 import { useReducedMotion } from '../../hooks/useMediaQuery'
+import { useStudio } from '../../lib/store'
 
 // Cycles through roles with a vertical slide. Screen readers get the full list.
 export default function RoleTicker({ roles, interval = 2400 }) {
   const [index, setIndex] = useState(0)
   const reducedMotion = useReducedMotion()
+  const still = useStudio((s) => s.calm) || reducedMotion
 
   useEffect(() => {
-    if (reducedMotion) return undefined
+    if (still) return undefined
     const id = setInterval(() => setIndex((i) => (i + 1) % roles.length), interval)
     return () => clearInterval(id)
-  }, [roles.length, interval, reducedMotion])
+  }, [roles.length, interval, still])
 
   return (
     <span className="inline-flex items-baseline gap-2">

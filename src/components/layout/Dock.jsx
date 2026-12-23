@@ -1,13 +1,17 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { SECTIONS } from '../../data/sections'
+import { useLiveWorld } from '../../hooks/useLiveWorld'
+import MotionToggle from '../ui/MotionToggle'
 
 // Floating navigation pill. A crimson indicator springs to the active section
 // and expands to show its name; a hairline underneath tracks page progress.
+// On the home screen it stays away until the keyboard reaches it.
 export default function Dock({ active }) {
   const list = useRef(null)
   const progress = useRef(null)
   const [indicator, setIndicator] = useState(null)
   const hidden = active === 'home'
+  const live = useLiveWorld()
 
   // Measure the active item so the indicator can glide to it.
   useLayoutEffect(() => {
@@ -44,11 +48,13 @@ export default function Dock({ active }) {
   return (
     <nav
       aria-label="Sections"
-      className={`fixed inset-x-0 bottom-5 z-50 flex justify-center px-4 transition-[opacity,transform] duration-700 ease-[var(--ease-out-expo)] ${
-        hidden ? 'pointer-events-none translate-y-[140%] opacity-0' : 'translate-y-0 opacity-100'
+      className={`fixed inset-x-0 bottom-5 z-50 flex justify-center px-4 transition-[opacity,translate] duration-700 ease-[var(--ease-out-expo)] ${
+        hidden
+          ? 'pointer-events-none translate-y-[140%] opacity-0 has-[:focus-visible]:pointer-events-auto has-[:focus-visible]:translate-y-0 has-[:focus-visible]:opacity-100 has-[:focus-visible]:duration-200'
+          : 'translate-y-0 opacity-100'
       }`}
     >
-      <div className="glass relative overflow-hidden rounded-full p-1.5 shadow-[0_24px_60px_-18px_rgb(0_0_0/0.85)]">
+      <div className="relative overflow-hidden rounded-full border border-white/10 bg-[#161c36] p-1.5 shadow-[0_24px_60px_-18px_rgb(0_0_0/0.85)]">
         <ul ref={list} className="relative flex items-center">
           {indicator && (
             <li
@@ -65,8 +71,7 @@ export default function Dock({ active }) {
                   href={`#${id}`}
                   aria-current={current ? 'location' : undefined}
                   aria-label={label}
-                  tabIndex={hidden ? -1 : 0}
-                  className={`group flex h-11 items-center gap-2 rounded-full px-3.5 text-[0.95rem] transition-colors duration-300 ${
+                  className={`group flex h-11 items-center gap-2 rounded-full px-[0.72rem] text-[0.95rem] sm:px-3.5 transition-colors duration-300 ${
                     current ? 'text-white' : 'text-muted hover:text-ink'
                   }`}
                 >
@@ -85,9 +90,17 @@ export default function Dock({ active }) {
               </li>
             )
           })}
+          {live && (
+            <li className="ml-1 border-l border-white/10 pl-1">
+              <MotionToggle className="grid h-11 w-10 place-items-center rounded-full text-muted transition-colors hover:text-ink sm:w-11" />
+            </li>
+          )}
         </ul>
         <span aria-hidden="true" className="absolute inset-x-5 bottom-0 h-px bg-white/10">
-          <span ref={progress} className="block h-full origin-left bg-gradient-to-r from-crimson to-sky" />
+          <span
+            ref={progress}
+            className="block h-full origin-left bg-[linear-gradient(90deg,var(--color-crimson),var(--color-sky))]"
+          />
         </span>
       </div>
     </nav>

@@ -8,7 +8,8 @@ const hostOf = (url) => {
   }
 }
 
-// A responsive screenshot (640w / 1280w WebP pair).
+// A responsive screenshot (640w / 1280w WebP pair). `eager` is for pictures in a
+// carousel: loaded before their turn, but after everything the visitor sees.
 export function Shot({ image, alt, sizes, eager = false, className = '' }) {
   return (
     <img
@@ -17,6 +18,7 @@ export function Shot({ image, alt, sizes, eager = false, className = '' }) {
       sizes={sizes}
       alt={alt}
       loading={eager ? 'eager' : 'lazy'}
+      fetchPriority={eager ? 'low' : undefined}
       decoding="async"
       className={className}
     />

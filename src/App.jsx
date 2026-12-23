@@ -1,4 +1,4 @@
-import StudioLoader from './components/loader/StudioLoader'
+import { useEffect, useRef } from 'react'
 import Chrome from './components/layout/Chrome'
 import Footer from './components/layout/Footer'
 import Hero from './components/sections/Hero'
@@ -7,10 +7,15 @@ import Experience from './components/sections/Experience'
 import Projects from './components/sections/Projects'
 import Skills from './components/sections/Skills'
 import Contact from './components/sections/Contact'
+import Waypoint from './components/ui/Waypoint'
+import WorldLayer from './components/world/WorldLayer'
 import { useReducedMotion } from './hooks/useMediaQuery'
+import { restOffscreen } from './lib/restOffscreen'
 
 export default function App() {
   const reducedMotion = useReducedMotion()
+  const main = useRef(null)
+  useEffect(() => restOffscreen(main.current), [])
   return (
     <>
       <a
@@ -19,14 +24,24 @@ export default function App() {
       >
         Skip to content
       </a>
-      <StudioLoader reducedMotion={reducedMotion} />
+      <WorldLayer reducedMotion={reducedMotion} />
       <Chrome />
-      <main id="main">
+      {/* Clicks between the sections reach the 3D world behind the page. */}
+      <main
+        ref={main}
+        id="main"
+        className="pointer-events-none relative z-10 [&>section:not(#home)]:pointer-events-auto"
+      >
         <Hero />
+        <Waypoint to="about" className="h-[55svh]" />
         <About />
+        <Waypoint to="experience" />
         <Experience />
+        <Waypoint to="work" />
         <Projects />
+        <Waypoint to="skills" />
         <Skills />
+        <Waypoint to="contact" />
         <Contact />
       </main>
       <Footer />
