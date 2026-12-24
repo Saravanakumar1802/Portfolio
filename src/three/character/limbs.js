@@ -12,6 +12,7 @@ const to = new THREE.Vector3()
 const q = new THREE.Quaternion()
 const p = new THREE.Quaternion()
 const w = new THREE.Quaternion()
+const X = new THREE.Vector3(1, 0, 0)
 
 // Rotate a bone by a world-space rotation, optionally only part of the way.
 export function turnBone(bone, rotation, weight = 1) {
@@ -29,6 +30,20 @@ export function setWorldRotation(bone, rotation, weight = 1) {
   q.copy(p.invert()).multiply(rotation)
   if (weight >= 1) bone.quaternion.copy(q)
   else bone.quaternion.slerp(q, weight)
+  bone.updateWorldMatrix(false, true)
+}
+
+// How far a rotation turns about a bone's length.
+export const twistOf = ({ x, w }) => 2 * Math.atan2(x, w)
+
+// Turns `bone` about its own length by part of the twist that the next bone
+// needs beyond its natural one (`rest`) to face `rotation` (world). A forearm
+// rolls along with the hand; the wrist alone would crease.
+export function share(bone, rest, rotation, part) {
+  bone.getWorldQuaternion(w)
+  q.copy(w.invert()).multiply(rotation)
+  const twist = twistOf(q) - rest
+  bone.quaternion.multiply(p.setFromAxisAngle(X, Math.atan2(Math.sin(twist), Math.cos(twist)) * part))
   bone.updateWorldMatrix(false, true)
 }
 

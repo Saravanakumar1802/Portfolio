@@ -27,7 +27,7 @@ export default function Character({ world, stage, reducedMotion }) {
         keys: world.manifest.keys,
         board: stage.board,
         typist: stage.typist,
-        onKey: (index) => stage.press(index),
+        onKey: (index, hold) => stage.press(index, hold),
       }),
     [avatar, world, stage],
   )

@@ -21,6 +21,7 @@ from mathutils import Vector  # noqa: E402
 from hair import beard, hair, under_hair  # noqa: E402
 from likeness import Fit, eyelids, tree_of  # noqa: E402
 from meshes import Mesh, Portrait, Source, join, smoothstep, unit  # noqa: E402
+from teeth import make_room, on_tongue, teeth  # noqa: E402
 
 DUMPS, PORTRAIT, OUT = sys.argv[1:4]
 # Left/right pairs are always used together, so they ship as one shape.
@@ -114,9 +115,11 @@ fit = Fit(per_place(H['P']), w[H.tri], per_place(H['mouth']) > 0.5, per_place(H[
 below = fit.P[:, 1] + 0.6 * np.maximum(0, fit.P[:, 2] - 0.05)
 keep_new = np.where(per_place(H['mouth']) > 0.5, 1, smoothstep(1.455, 1.535, below))
 H.data['P'] = (fit.P + fit.D * keep_new[:, None])[w]
-H.data['N'] = H.smooth_normals(w)
 for k in SHAPES:
     H.data['shape:' + k] = fit.shape(per_place(H['shape:' + k]))[w]
+bite = teeth(H, SHAPES)
+make_room(H)
+H.data['N'] = H.smooth_normals(w)
 for s in 'LR':
     rest[at[f'Bip01_{s}Eye'], :3, 3] = fit.eyes[s][0]
 
@@ -171,7 +174,7 @@ B = join(B.pick(cloth).subdivide().subdivide(), B.pick(~cloth).subdivide())
 # when he sits.
 under = B['part'][:, PARTS.index('legs')] * smoothstep(0.86, 0.90, B['P'][:, 1])
 B.data['P'] = B['P'] - B.smooth_normals() * (0.008 * under)[:, None]
-print('triangles: head', len(H.tri), 'eyes', len(E.tri), 'body', len(B.tri))
+print('triangles: head', len(H.tri), 'teeth', len(bite.tri), 'eyes', len(E.tri), 'body', len(B.tri))
 
 # --------------------------------------------------------------------- hair
 locks, core = hair(portrait, fit.place, H)
@@ -222,9 +225,15 @@ for m in (H, B):
     m.data['ao'] = shared(m)
 # the hair shades the skin along its edge
 H.data['ao'] *= under_hair(portrait, fit.place, H['P'])
+# this was measured with the mouth closed
+H.data['ao'] = np.where(on_tongue(H['uv']), np.maximum(H['ao'], 0.42), H['ao'])
 E.data['ao'] = np.ones(len(E['P']))
-H.data['root'] = H['P'].copy()
-H = join(H, like_head(bristles))
+for m in (H, bite):
+    m.data['root'] = m['P'].copy()
+bite.data['W'] = np.zeros((len(bite['P']), len(names)))
+bite.data['W'][:, at['Bip01_Head']] = 1
+bite.data.update({k: np.zeros(len(bite['P'])) for k in H.data if k not in bite.data})
+H = join(H, bite, like_head(bristles))
 
 # --------------------------------------------------------------------- save
 out = dict(names=np.array(names), parents=np.array(parents), world=rest, shapes=np.array(list(SHAPES)))

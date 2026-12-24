@@ -20,6 +20,7 @@ from PIL import Image, ImageFilter  # noqa: E402
 
 from likeness import align, nearest, tree_of  # noqa: E402
 from meshes import Portrait, picture_file, sample, smoothstep, unit  # noqa: E402
+from teeth import ENAMEL, GUM, ROWS, TONGUE  # noqa: E402
 
 BASE, PORTRAIT, AVATAR, OUT = (Path(p) for p in sys.argv[1:5])
 ONLY = sys.argv[5:]
@@ -361,18 +362,35 @@ def finish(portrait, a, size, s, R, t):
     scalp = srgb(np.array([0.010, 0.0085, 0.008])[None, None] * blur(np.repeat(grain, 3, 2) * 0.5, 1) * 2)
     rgb = rgb * (1 - k[..., None]) + scalp * k[..., None]
     lum = rgb @ LUMA
-    mouth = a['base'] * (1.0, 0.94, 0.9)
-    rgb = np.where(inner[..., None], mouth, rgb)
-    bump = np.where(inner[..., None], a['baseN'], bump)
+    # The real teeth are models (teeth.py): only the tongue keeps its picture,
+    # the rest of the cavity is dark, moist flesh without the painted relief.
+    tongue = smoothstep(1.12, 0.92, np.hypot((u_ - TONGUE[0]) / TONGUE[2], (v_ - TONGUE[1]) / TONGUE[3]))[..., None]
+    flesh = np.minimum(a['base'], (0.16, 0.055, 0.055)) * (1 - tongue) + np.clip(a['base'] * (1.9, 1.55, 1.5), 0, 0.8) * tongue
+    rgb = np.where(inner[..., None], flesh, rgb)
+    bump = np.where(inner[..., None], a['baseN'] * tongue + (0.5, 0.5, 1) * (1 - tongue), bump)
     rgb = bleed(rgb, a['hit'])
     n = int(EYE[2] * 2 * size)
     x, y = int((EYE[0] - EYE[2]) * size), int((EYE[1] - EYE[2]) * size)
     rgb[y - 6 : y + n + 6, x - 6 : x + n + 6] = fitted(iris(), n + 12, n + 12)
+    # enamel: warm at the gum, a little clearer along the edge
+    y0, y1 = int((ROWS[0] - 0.004) * size), int((ROWS[1] + 0.004) * size)
+    t = np.linspace(-0.04, 1.04, y1 - y0)
+    knots = (0, 0.18, 0.5, 0.85, 1)
+    for (u0, u1), stops in ((ENAMEL, [(0.80, 0.72, 0.62), (0.89, 0.84, 0.76), (0.93, 0.90, 0.845), (0.91, 0.895, 0.86), (0.85, 0.85, 0.84)]), (GUM, [(0.72, 0.42, 0.40), (0.70, 0.39, 0.37), (0.62, 0.31, 0.30), (0.45, 0.19, 0.18), (0.30, 0.11, 0.11)])):
+        x0, x1 = int((u0 - 0.002) * size), int((u1 + 0.002) * size)
+        patch = np.stack([np.interp(t, knots, [c[i] for c in stops]) for i in range(3)], -1)[:, None]
+        shade = np.linspace(1.04, 0.30, x1 - x0)[None, :, None] ** (1, 1.12, 1.2)
+        rgb[y0:y1, x0:x1] = patch * (shade if u0 == ENAMEL[0] else 1)
+        bump[y0:y1, x0:x1] = (0.5, 0.5, 1)
+        inner[y0:y1, x0:x1] = True
     # beard and brows scatter light, bare skin has a slight sheen
     dark = smoothstep(0.30, 0.12, blur(lum.astype(np.float32), 2))
     rough = 0.50 * (1 - dark) + 0.86 * dark
     rough = np.where(k > 0.5, 0.95, rough)
-    rough[inner] = 0.32
+    rough[inner] = np.where(tongue[..., 0] > 0.5, 0.34, 0.5)[inner]
+    x0, x1 = int((ENAMEL[0] - 0.002) * size), int((ENAMEL[1] + 0.002) * size)
+    rough[y0:y1, x0:x1] = np.linspace(0.19, 0.48, x1 - x0)
+    rough[y0:y1, x1 : int((GUM[1] + 0.002) * size)] = 0.3
     skinny = inner | (skin & (k < 0.5) & (dark < 0.6))
     save(rgb, 'av-head', size, 84)
     save(packed(bump, rough.astype(np.float32), skinny), 'av-head-n', 1024, 88)

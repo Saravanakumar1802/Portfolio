@@ -13,18 +13,18 @@ const FINGERS = [
   [4, 3, 2, 1, 1, 1, 1, 2, 3, 4],
 ]
 // Index of the first right-hand key in each row.
-const RIGHT = [6, 5, 5, 6]
+const RIGHT = [5, 5, 5, 5]
 
 export const KEY_CODES = {
-  ' ': { label: 'Space', hand: 'R', finger: 0 },
-  '\n': { label: 'Enter', hand: 'R', finger: 4 },
-  '\t': { label: 'Tab', hand: 'L', finger: 4 },
+  ' ': { label: 'Space', hand: 'R', finger: 0, row: 4 },
+  '\n': { label: 'Enter', hand: 'R', finger: 4, row: 2 },
+  '\t': { label: 'Tab', hand: 'L', finger: 4, row: 1 },
 }
 ROWS.forEach(([plain, shifted], row) => {
   Array.from(plain).forEach((char, i) => {
-    const code = { label: char.toUpperCase(), hand: i >= RIGHT[row] ? 'R' : 'L', finger: FINGERS[row][i] }
+    const code = { label: char.toUpperCase(), hand: i >= RIGHT[row] ? 'R' : 'L', finger: FINGERS[row][i], row }
     KEY_CODES[char] = code
-    KEY_CODES[shifted[i]] = code
+    KEY_CODES[shifted[i]] = { ...code, shift: true }
   })
 })
 

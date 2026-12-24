@@ -99,11 +99,13 @@ cp <export>/machine.json <art>/routes.json src/assets/machine/
 
 ### Character
 
-Its likeness comes from a 3D model of Saravana, `src/assets/3D-model.glb`. That file (34 MB) is only the source for these scripts, so it is not part of the repository; the site never loads it. `likeness.py` pulls an animated base head onto the model's face, so blinking, speech and gaze keep working, `hair.py` turns its hair and beard into thin strands, and `textures.py` carries the skin tone over to neck, arms and hands. `face-points.json` holds matching points on both faces; it has to be made again for another model.
+Its likeness comes from a 3D model of Saravana, `src/assets/3D-model.glb`. That file (34 MB) is only the source for these scripts, so it is not part of the repository; the site never loads it. `likeness.py` pulls an animated base head onto the model's face, so blinking, speech and gaze keep working, `hair.py` turns its hair and beard into thin strands, `teeth.py` models the teeth and gums, and `textures.py` carries the skin tone over to neck, arms and hands. `face-points.json` holds matching points on both faces; it has to be made again for another model.
 
 Skeleton, body, clothes and motion come from the [Rocketbox repository](https://github.com/microsoft/Microsoft-Rocketbox): the avatar `Male_Adult_08` (`_facial.fbx` and textures) and the male clips `idle_neutral_01`, `walk_neutral_01`, `walk_stop`, `turn_left_120`, `turn_right_90`, `wave_01`, `gestic_talk_relaxed_01`, `sit_down_chair_left`, `sit_chair_idle_neutral_01`, `sit_table_idle_neutral_01`, `sit_table_idle_touch_hair`, `sit_table_gestic_thoughtful`.
 
 The shirt gets its folds from a cloth simulation. `cloth.py` lets it settle in three poses (standing, typing, waving) and stores each as a shape; `src/three/character/Drape.js` blends them by how the limbs are held and adds breathing and a swinging hem.
+
+He types for real: `src/three/world/typist.js` plans the next keys, and `src/three/character/Hands.js` sends each fingertip to its own cap so that it lands when the letter appears. The heights of the caps come from `scripts/studio/desk.py`; change both together.
 
 ```sh
 node scripts/avatar/extract.mjs mesh Male_Adult_08_facial.fbx <dump>/a08

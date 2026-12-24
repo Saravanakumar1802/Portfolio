@@ -16,7 +16,7 @@ const VISEMES = {
   f: 'FF',
   v: 'FF',
 }
-const STRENGTH = { aa: 0.62, E: 0.55, O: 0.6, PP: 0.85, FF: 0.7 }
+const STRENGTH = { aa: 0.5, E: 0.55, O: 0.55, PP: 0.85, FF: 0.5 }
 const RATE = 13 // letters per second, a relaxed speaking pace
 const damp = THREE.MathUtils.damp
 
@@ -77,6 +77,8 @@ export class Face {
       if (viseme) shapes[viseme] = STRENGTH[viseme]
       open = /[\s,.!?·—]/.test(letter) ? 0 : viseme === 'PP' ? 0 : 0.2
     }
+    // Between lines the lips rest on each other.
+    if (!this.speaking) shapes.PP = 0.55
     Object.entries(shapes).forEach(([name, value]) => this.ease(name, value, 20, dt))
     this.ease('jaw', open, 18, dt)
     const talking = this.speaking ? 1 : 0

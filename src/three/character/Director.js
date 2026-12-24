@@ -42,7 +42,7 @@ export class Director {
     this.head = new THREE.Vector3(0, 1.6, 0)
     this.current = null
     this.cues = []
-    this.stop = typist.listeners.add((key) => onKey(this.hands.strike(key)))
+    this.stop = typist.listeners.add((stroke) => onKey(this.hands.index(stroke.key), stroke.hold))
     Object.entries(avatar.actions).forEach(([name, action]) => {
       if (name === 'work') return
       action.setLoop(THREE.LoopOnce, 1)
@@ -97,6 +97,7 @@ export class Director {
     setPhase('work')
     this.play('work', fade)
     this.typist.running = true
+    this.typist.rest(0.75)
     this.idleIn = 14 + Math.random() * 12
     this.cue({})
   }
@@ -159,9 +160,9 @@ export class Director {
       // they dive into a screen full of code.
       if (dt && frame.heroProgress > (frame.busy ? 0.15 : 0.33)) typist.accept()
       this.idleIn -= dt
-      const next = typist.next
+      const next = typist.plan[0]
       // Take a breather only between thoughts, never mid-word.
-      if (this.idleIn < 0 && (!next || next.in > 0.25) && frame.heroProgress < 0.03) {
+      if (this.idleIn < 0 && (!next || next.at - typist.clock > 0.25) && frame.heroProgress < 0.03) {
         const name = IDLES[Math.floor(Math.random() * IDLES.length)]
         typist.running = false
         this.play(name, 0.4)
@@ -180,8 +181,7 @@ export class Director {
     const { phase } = studio.get()
     const typing = this.current === 'work'
     this.typing = damp(this.typing, typing ? 1 : 0, typing ? 4.5 : 9, dt)
-    this.hands.prepare(typing ? typist.next : null)
-    this.hands.update(dt, THREE.MathUtils.smoothstep(this.typing, 0, 1), this.time)
+    this.hands.update(dt, THREE.MathUtils.smoothstep(this.typing, 0, 1), this.time, typing ? typist : null)
 
     // Who or what he attends to.
     const passing =
