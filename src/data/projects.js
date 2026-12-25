@@ -4,8 +4,6 @@ import openbookSm from '../assets/optimized/openbook-640.webp'
 import openbookLg from '../assets/optimized/openbook-1280.webp'
 import reviewRockerzSm from '../assets/optimized/review-rockerz-640.webp'
 import reviewRockerzLg from '../assets/optimized/review-rockerz-1280.webp'
-import moneyManagerSm from '../assets/optimized/money-manager-640.webp'
-import moneyManagerLg from '../assets/optimized/money-manager-1280.webp'
 import todoAppSm from '../assets/optimized/todo-app-640.webp'
 import todoAppLg from '../assets/optimized/todo-app-1280.webp'
 import portfolioSm from '../assets/optimized/portfolio-640.webp'
@@ -47,11 +45,31 @@ import wrShelfLg from '../assets/optimized/wr-shelf-1280.webp'
 import wrMomentsSm from '../assets/optimized/wr-moments-640.webp'
 import wrMomentsLg from '../assets/optimized/wr-moments-1280.webp'
 
+import daybookSm from '../assets/optimized/daybook-640.webp'
+import daybookLg from '../assets/optimized/daybook-1280.webp'
+import dbTrackersSm from '../assets/optimized/db-trackers-640.webp'
+import dbTrackersLg from '../assets/optimized/db-trackers-1280.webp'
+import dbMoneySm from '../assets/optimized/db-money-640.webp'
+import dbMoneyLg from '../assets/optimized/db-money-1280.webp'
+import dbCalendarSm from '../assets/optimized/db-calendar-640.webp'
+import dbCalendarLg from '../assets/optimized/db-calendar-1280.webp'
+import dbNightSm from '../assets/optimized/db-night-640.webp'
+import dbNightLg from '../assets/optimized/db-night-1280.webp'
+
+import codeRouteSm from '../assets/optimized/coderoute-640.webp'
+import codeRouteLg from '../assets/optimized/coderoute-1280.webp'
+import crLessonSm from '../assets/optimized/cr-lesson-640.webp'
+import crLessonLg from '../assets/optimized/cr-lesson-1280.webp'
+import crEditorSm from '../assets/optimized/cr-editor-640.webp'
+import crEditorLg from '../assets/optimized/cr-editor-1280.webp'
+
 const shot = (sm, lg) => ({ sm, lg })
 
 // The newest builds, shown as case studies in the carousel above the stacked
 // windows. `accent` picks the slide's colour theme and `flow`
-// is the short pipeline diagram; its last step is what you get back.
+// is the short pipeline diagram; its last step is what you get back. A project
+// that is not live yet can leave out `preview`, `video`, `demo` and `repo`.
+// `serverRepo` is for a project whose API has its own repository.
 export const caseStudies = [
   {
     id: 'job-hunt-copilot',
@@ -110,6 +128,58 @@ export const caseStudies = [
       { image: shot(wrMomentsSm, wrMomentsLg), caption: 'Search any moment across hours of playthrough' },
     ],
   },
+  {
+    id: 'daybook',
+    accent: 'sky',
+    kind: 'Life tracker',
+    badge: 'New · Full-stack rebuild',
+    title: 'Daybook',
+    description:
+      'Money, workouts, meals, habits and tasks in one place. Type “250 lunch” or “todo call mom” and Daybook sorts it, then shows what you can still spend today.',
+    note: 'The scenery follows your clock, from sunrise to a starry night.',
+    image: shot(daybookSm, daybookLg),
+    preview: '/projects/daybook/preview.mp4',
+    video: '/projects/daybook/demo.mp4',
+    videoLength: '0:43',
+    repo: 'https://github.com/Saravanakumar1802/Money-Manager-frontend',
+    serverRepo: 'https://github.com/Saravanakumar1802/Money-Manager-backend',
+    demo: 'https://money-manager-app-saravana.netlify.app/',
+    stack: ['React 19', 'TanStack Query', 'Node + Express 5', 'MongoDB', 'Zod', 'Argon2id', 'Playwright'],
+    flow: {
+      label: 'One typed line, sorted for you',
+      steps: ['Type a line', 'Understand', 'Save', 'Add up'],
+      output: 'Left to spend',
+    },
+    gallery: [
+      { image: shot(daybookSm, daybookLg), caption: 'Type what happened — sums and categories are worked out for you' },
+      { image: shot(dbTrackersSm, dbTrackersLg), caption: 'Workouts, sleep, meals and habits, one tap each' },
+      { image: shot(dbMoneySm, dbMoneyLg), caption: 'What is safe to spend, with bills set aside' },
+      { image: shot(dbCalendarSm, dbCalendarLg), caption: 'Every day of the month at a glance' },
+      { image: shot(dbNightSm, dbNightLg), caption: 'Dark mode at night, with the stars out' },
+    ],
+  },
+  {
+    id: 'coderoute',
+    accent: 'mint',
+    kind: 'DSA learning platform',
+    badge: 'New · 3D + code editor',
+    title: 'CodeRoute',
+    description:
+      'Learn data structures and algorithms on a 3D mountain railway. See each idea move in a 3D lesson, then solve 159 problems in a VS Code-style editor. The route has 24 stops, and you can code in JavaScript, TypeScript, Python, Java or C++.',
+    note: 'Stuck? You get hints in small steps, never the solution.',
+    image: shot(codeRouteSm, codeRouteLg),
+    stack: ['React 19', 'TypeScript', 'React Three Fiber', 'Monaco', 'Node + Express', 'MongoDB', 'Blender'],
+    flow: {
+      label: 'From first look to lasting memory',
+      steps: ['3D lesson', 'Quick quiz', 'Solve', 'Review'],
+      output: 'Next stop',
+    },
+    gallery: [
+      { image: shot(codeRouteSm, codeRouteLg), caption: 'Ride the 3D route — the map always shows your next stop' },
+      { image: shot(crLessonSm, crLessonLg), caption: 'See the idea move before you write any code' },
+      { image: shot(crEditorSm, crEditorLg), caption: 'Solve it in a VS Code-style editor with instant tests' },
+    ],
+  },
 ]
 
 export const projects = {
@@ -139,19 +209,6 @@ export const projects = {
       serverRepo: 'https://github.com/Saravanakumar1802/OpenBook-App-Server',
       demo: 'https://openbook-app-saravana.netlify.app/',
       stack: ['MERN', 'Firebase Auth'],
-    },
-    {
-      id: 'money-manager',
-      tier: 'flagship',
-      kind: 'Finance application',
-      title: 'Money Manager',
-      description:
-        'A financial-management application pairing a dedicated React frontend with a Node, Express, and MongoDB backend.',
-      image: shot(moneyManagerSm, moneyManagerLg),
-      repo: 'https://github.com/Saravanakumar1802/Money-Manager-frontend',
-      serverRepo: 'https://github.com/Saravanakumar1802/Money-Manager-backend',
-      demo: 'https://money-manager-app-saravana.netlify.app/',
-      stack: ['MongoDB', 'Express', 'React', 'Node.js'],
     },
     {
       id: 'review-rockerz',

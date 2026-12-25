@@ -3,17 +3,27 @@ import {
   FiArrowRight,
   FiArrowUpRight,
   FiBarChart2,
+  FiBox,
+  FiCheckCircle,
   FiChevronLeft,
   FiChevronRight,
   FiClock,
+  FiCode,
   FiCpu,
+  FiCreditCard,
+  FiEdit3,
   FiFileText,
   FiFilter,
+  FiFlag,
   FiGithub,
   FiMaximize2,
   FiPlay,
+  FiPlusCircle,
+  FiRepeat,
+  FiSave,
   FiSearch,
   FiSend,
+  FiServer,
   FiTarget,
   FiX,
   FiYoutube,
@@ -34,12 +44,16 @@ const COUNT = caseStudies.length
 const THEMES = {
   crimson: { '--accent': '222 48 74', '--accent-edge': '125 20 36', '--accent-ink': '#fff' },
   sun: { '--accent': '255 209 102', '--accent-edge': '158 110 24', '--accent-ink': '#0b1020' },
+  sky: { '--accent': '124 196 255', '--accent-edge': '38 96 158', '--accent-ink': '#0b1020' },
+  mint: { '--accent': '94 224 168', '--accent-edge': '30 122 84', '--accent-ink': '#0b1020' },
 }
 
 // Icons for each step of a project's flow, the last one being the output.
 const FLOW_ICONS = {
   'job-hunt-copilot': [FiSearch, FiFilter, FiCpu, FiTarget, FiBarChart2, FiSend],
   wrapedreality: [FiYoutube, FiFileText, FiCpu, FiSearch, FiClock],
+  daybook: [FiEdit3, FiCpu, FiSave, FiPlusCircle, FiCreditCard],
+  coderoute: [FiBox, FiCheckCircle, FiCode, FiRepeat, FiFlag],
 }
 
 // Seconds each flow step stays lit before handing over to the next.
@@ -48,6 +62,18 @@ const STEP_TIME = 0.7
 // Desktop windows tall enough to hold a slide: the section pins and the page
 // scroll drives the carousel. Kept in sync with the .reel CSS media query.
 const PINNED_QUERY = '(min-width: 1024px) and (min-height: 720px) and (prefers-reduced-motion: no-preference)'
+
+// Moves on to the next slide in the scroll direction. One that has just been
+// reached stays put: the page stops on whole pixels, so it can rest slightly
+// past the slide, which must not count as scrolling on.
+const snapToSlide = (progress, { direction }) => {
+  const pos = progress * (COUNT - 1)
+  const nearest = Math.round(pos)
+  const slide = Math.abs(pos - nearest) < 0.03 ? nearest : direction > 0 ? Math.ceil(pos) : Math.floor(pos)
+  return slide / (COUNT - 1)
+}
+
+const SCROLL_KEYS = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']
 
 const pad = (n) => String(n).padStart(2, '0')
 
@@ -102,6 +128,20 @@ function LoopPreview({ project, active, onOpen }) {
           <span className="sm:hidden">Full</span> demo · {project.videoLength}
         </span>
       </button>
+    </div>
+  )
+}
+
+// Stands in for the preview loop until a project has its demo video.
+function StillPreview({ project }) {
+  return (
+    <div className="relative aspect-video overflow-hidden bg-midnight">
+      <Shot
+        image={project.image}
+        alt={`${project.title} screenshot`}
+        sizes="(min-width: 1024px) 50vw, 100vw"
+        className="h-full w-full object-cover object-top"
+      />
     </div>
   )
 }
@@ -186,7 +226,7 @@ function Viewer({ dialogRef, view, setView }) {
       style={project ? THEMES[project.accent] : undefined}
     >
       {project && (
-        <BrowserChrome url={project.demo}>
+        <BrowserChrome url={project.demo ?? project.title}>
           {index === 0 ? (
             <video
               key={project.id}
@@ -266,8 +306,12 @@ function Slide({ project, index, active, hidden, slideRef, onOpen }) {
 
       <div className="relative grid grid-cols-1 items-center gap-7 lg:grid-cols-[minmax(0,1.32fr)_minmax(0,1fr)] lg:gap-10">
         <div className="reel-media">
-          <BrowserChrome url={project.demo}>
-            <LoopPreview project={project} active={active} onOpen={() => onOpen(project, 0)} />
+          <BrowserChrome url={project.demo ?? project.title}>
+            {project.preview ? (
+              <LoopPreview project={project} active={active} onOpen={() => onOpen(project, 0)} />
+            ) : (
+              <StillPreview project={project} />
+            )}
           </BrowserChrome>
           <ul
             className="reel-thumbs mt-3 grid gap-2.5 sm:mt-4 sm:gap-3"
@@ -321,12 +365,23 @@ function Slide({ project, index, active, hidden, slideRef, onOpen }) {
             ))}
           </ul>
           <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3">
-            <a href={project.demo} target="_blank" rel="noreferrer" className="keycap keycap--accent">
-              Live app <FiArrowUpRight aria-hidden="true" />
-            </a>
-            <a href={project.repo} target="_blank" rel="noreferrer" className="keycap keycap--ghost">
-              <FiGithub aria-hidden="true" /> Code
-            </a>
+            {project.demo ? (
+              <a href={project.demo} target="_blank" rel="noreferrer" className="keycap keycap--accent">
+                Live app <FiArrowUpRight aria-hidden="true" />
+              </a>
+            ) : (
+              <span className="chip">Live app coming soon</span>
+            )}
+            {project.repo && (
+              <a href={project.repo} target="_blank" rel="noreferrer" className="keycap keycap--ghost">
+                <FiGithub aria-hidden="true" /> {project.serverRepo ? 'Client' : 'Code'}
+              </a>
+            )}
+            {project.serverRepo && (
+              <a href={project.serverRepo} target="_blank" rel="noreferrer" className="keycap keycap--ghost">
+                <FiServer aria-hidden="true" /> Server
+              </a>
+            )}
           </div>
           <p className="reel-note mt-4 text-sm text-mint">{project.note}</p>
         </div>
@@ -348,6 +403,10 @@ export default function CaseReel() {
   const trigger = useRef(null)
   const dialog = useRef(null)
   const [active, setActive] = useState(0)
+  // The slide a click asked for, until the carousel gets there or the visitor
+  // scrolls on their own.
+  const wanted = useRef(null)
+  const position = useRef(0)
   const [pinned, setPinned] = useState(false)
   const [view, setView] = useState(null)
   const [status, setStatus] = useState('')
@@ -366,6 +425,8 @@ export default function CaseReel() {
       let current = 0
       const sync = (pos) => {
         const nearest = Math.round(pos)
+        position.current = pos
+        if (wanted.current !== null && Math.abs(pos - wanted.current) < 0.01) wanted.current = null
         if (nearest !== current) {
           current = nearest
           setActive(nearest)
@@ -427,8 +488,16 @@ export default function CaseReel() {
             scrub: 0.8,
             anticipatePin: 1,
             invalidateOnRefresh: true,
+            onToggle: ({ isActive }) => {
+              if (!isActive) wanted.current = null
+            },
             snap: {
-              snapTo: 1 / (COUNT - 1),
+              // When a stuttering frame looks like the end of the scroll, a
+              // snap must not stop the way to the slide that was asked for.
+              snapTo: (progress, self) =>
+                wanted.current === null ? snapToSlide(progress, self) : wanted.current / (COUNT - 1),
+              // Snap from where the page is, not from where its speed would carry it.
+              inertia: false,
               duration: { min: 0.35, max: 0.9 },
               delay: 0.08,
               ease: 'power2.inOut',
@@ -484,6 +553,16 @@ export default function CaseReel() {
     { scope: root },
   )
 
+  useEffect(() => {
+    const release = (event) => {
+      if (event.type === 'keydown' && !SCROLL_KEYS.includes(event.key)) return
+      wanted.current = null
+    }
+    const events = ['wheel', 'touchmove', 'keydown']
+    events.forEach((name) => window.addEventListener(name, release, { capture: true, passive: true }))
+    return () => events.forEach((name) => window.removeEventListener(name, release, { capture: true }))
+  }, [])
+
   // Announce the slide once the carousel has come to rest on it.
   useEffect(() => {
     if (active === settled.current) return undefined
@@ -494,10 +573,14 @@ export default function CaseReel() {
     return () => clearTimeout(timer)
   }, [active])
 
+  // From the slide on its way in, so that two quick clicks move two slides.
+  const step = (by) => go((wanted.current ?? active) + by)
+
   const go = (index) => {
     const target = Math.max(0, Math.min(COUNT - 1, index))
     const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const st = trigger.current
+    wanted.current = Math.abs(target - position.current) < 0.01 ? null : target
     if (st) {
       const top = st.start + ((st.end - st.start) * target) / (COUNT - 1)
       window.scrollTo({ top, behavior: smooth ? 'smooth' : 'instant' })
@@ -505,7 +588,6 @@ export default function CaseReel() {
       const el = track.current
       el.scrollTo({ left: target * el.clientWidth, behavior: smooth ? 'smooth' : 'instant' })
     }
-    setActive(target)
   }
 
   const open = (project, index) => {
@@ -545,7 +627,7 @@ export default function CaseReel() {
               </span>
               <button
                 type="button"
-                onClick={() => go(active - 1)}
+                onClick={() => step(-1)}
                 disabled={active === 0}
                 className="reel-arrow"
                 aria-label="Previous case study"
@@ -554,7 +636,7 @@ export default function CaseReel() {
               </button>
               <button
                 type="button"
-                onClick={() => go(active + 1)}
+                onClick={() => step(1)}
                 disabled={active === COUNT - 1}
                 className="reel-arrow"
                 aria-label="Next case study"
@@ -574,10 +656,10 @@ export default function CaseReel() {
               if (event.target !== track.current) return
               if (event.key === 'ArrowRight') {
                 event.preventDefault()
-                go(active + 1)
+                step(1)
               } else if (event.key === 'ArrowLeft') {
                 event.preventDefault()
-                go(active - 1)
+                step(-1)
               }
             }}
           >
