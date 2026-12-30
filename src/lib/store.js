@@ -20,6 +20,16 @@ function createStore(initial) {
   }
 }
 
+// The visitor's choice from an earlier visit; with sound unless they said no.
+export const SOUND_KEY = 'studio-sound'
+const savedSound = () => {
+  try {
+    return localStorage.getItem(SOUND_KEY) !== 'off'
+  } catch {
+    return true
+  }
+}
+
 export const studio = createStore({
   // The 3D world can run; set to false if the browser refuses a context.
   webgl: 'WebGL2RenderingContext' in window,
@@ -41,6 +51,9 @@ export const studio = createStore({
   calm: false,
   // Text shown in the character's speech bubble ('' hides it).
   speech: '',
+  // Sound is wanted, and the browser lets it play (see lib/sound.js).
+  sound: savedSound(),
+  audible: false,
   lampOn: true,
   // Incremented to ask the director to replay / skip the intro.
   replayToken: 0,
@@ -69,6 +82,11 @@ export const frame = {
   // on the way back out.
   travel: null,
   rush: 0,
+  // The line he is saying and how far he has got (see character/Voice.js).
+  line: null,
+  spoken: 0,
+  // The visitor has heard his voice.
+  heard: false,
   // Light washing over the picture (0 … 1), fading by itself.
   flash: 0,
   calm: false,

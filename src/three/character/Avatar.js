@@ -26,7 +26,7 @@ export class Avatar {
     this.root.name = 'avatar'
     const materials = {
       body: humanMaterial({ map: textures['av-body'], packed: textures['av-body-n'], weave: textures['linen-n'] }),
-      head: humanMaterial({ map: textures['av-head'], packed: textures['av-head-n'], matt: 0.7 }),
+      head: humanMaterial({ map: textures['av-head'], packed: textures['av-head-n'], matt: 0.7, mouth: true }),
       eyes: eyeMaterial(textures['av-head']),
       hair: hairMaterial(),
     }

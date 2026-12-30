@@ -1,10 +1,14 @@
 import { arrive, rememberPlace } from './navigation'
+import { mayPlay, setSound } from './sound'
 import { studio } from './store'
 
 // The loader. index.html shows a photo of the studio with the lights out before
 // any script has arrived, and a plate of light switches that already work. Here
 // every finished step of loading flips one of them. With all lights on, the
 // photo gives way to the live scene, which starts from that same picture.
+//
+// In between it asks about sound, unless that is settled: he greets out loud, and
+// a browser only allows that after a click.
 
 const STEPS = [
   // milestone (see sceneLoader.js), what goes on until it is reached
@@ -18,6 +22,7 @@ const HOLD = 420 // with all lights on
 const FADE = 900
 const PATIENCE = 5000 // then offer to go in without waiting
 const LIMIT = 15000 // then go in anyway
+const ANSWER = 9000 // for the question about sound; without one it stays quiet
 
 export function openStudio() {
   const boot = document.getElementById('boot')
@@ -28,6 +33,7 @@ export function openStudio() {
   const bar = boot.querySelector('progress')
   const facts = boot.querySelector('.facts')
   const skip = boot.querySelector('.skip')
+  const door = boot.querySelector('.door')
   page.inert = true
   rememberPlace()
 
@@ -55,6 +61,32 @@ export function openStudio() {
     studio.set({ revealed: true })
   }
 
+  const ask = async () => {
+    if (inside) return
+    const { webgl, sound } = studio.get()
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (!webgl || !sound || still || (await mayPlay())) {
+      enter()
+      return
+    }
+    if (inside) return
+    timers.forEach(clearTimeout)
+    skip.hidden = true
+    boot.dataset.ask = ''
+    const bar = door.querySelector('i')
+    const wait = bar.animate({ transform: ['scaleX(0)', 'scaleX(1)'] }, { duration: ANSWER, fill: 'forwards' })
+    wait.onfinish = () => enter()
+    // No hurry for someone who is about to choose.
+    ;['pointerenter', 'focusin'].forEach((name) => door.addEventListener(name, () => wait.cancel(), { once: true }))
+    door.addEventListener('click', (event) => {
+      const answer = event.target.closest('button')?.value
+      if (!answer) return
+      wait.cancel()
+      setSound(answer === 'on')
+      enter()
+    })
+  }
+
   const update = () => {
     const { loadProgress, milestones, sceneReady } = studio.get()
     if (sceneReady && inside) {
@@ -79,7 +111,7 @@ export function openStudio() {
     if (milestones[name]) facts.append(facts.textContent && ' · ', milestones[name])
     next += 1
     label.textContent = STEPS[next]?.[1] ?? 'Come on in'
-    if (next === STEPS.length) setTimeout(enter, HOLD)
+    if (next === STEPS.length) setTimeout(ask, HOLD)
     else update()
   }
 

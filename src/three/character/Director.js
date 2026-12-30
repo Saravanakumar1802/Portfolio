@@ -7,6 +7,7 @@ import { rig } from './rig'
 import { Face } from './Face'
 import { Gaze } from './Gaze'
 import { Hands } from './Hands'
+import { Voice, lineOf } from './Voice'
 
 // Runs the character: plays the recorded take, hands over to the desk loop,
 // answers clicks, and layers gaze, face and typing on top. Everything advances
@@ -14,12 +15,14 @@ import { Hands } from './Hands'
 
 const damp = THREE.MathUtils.damp
 const IDLES = ['think', 'hair']
+const HOLD = 1.1 // seconds a line stays readable after its last word
+const TALK_EARLY = 0.58
 const say = (speech) => studio.set({ speech })
 const setPhase = (phase) => studio.get().phase !== phase && studio.set({ phase })
 // A line at random, but never the same one twice in a row.
 let last = ''
 const oneOf = (lines) => {
-  const fresh = lines.filter((line) => line !== last)
+  const fresh = lines.length > 1 ? lines.filter((line) => line !== last) : lines
   last = fresh[Math.floor(Math.random() * fresh.length)]
   return last
 }
@@ -31,6 +34,8 @@ export class Director {
     this.face = new Face(avatar)
     this.gaze = new Gaze(avatar.bones)
     this.hands = new Hands(avatar, keys, board)
+    this.voice = new Voice()
+    this.voice.load(site.greeting)
     this.typing = 0
     this.time = 0
     this.idleIn = 16
@@ -74,7 +79,7 @@ export class Director {
     const e = this.avatar.events
     this.typist.running = false
     rig.seated = 0
-    say('')
+    this.hush()
     this.avatar.mixer.stopAllAction()
     this.current = null
     this.play('intro', 0)
@@ -82,8 +87,8 @@ export class Director {
       0: () => setPhase('enter'),
       [e.greet]: () => setPhase('greet'),
       [e.wave - 0.15]: () => this.speak(site.greeting[0]),
-      [e.talk - 0.1]: () => this.speak(site.greeting[1]),
-      [e.hush]: () => say(''),
+      // Just before his hands join in, so that he is done when he turns away.
+      [e.talk - TALK_EARLY]: () => this.speak(site.greeting[1]),
       [e.leave]: () => setPhase('toChair'),
       [e.sit]: () => {
         rig.seated = 1
@@ -104,7 +109,7 @@ export class Director {
 
   // Straight to the desk: skipped intro, or visitors who prefer no motion.
   settle(still = false) {
-    say('')
+    this.hush()
     this.avatar.mixer.stopAllAction()
     this.current = null
     this.work(0)
@@ -117,9 +122,20 @@ export class Director {
     return ['enter', 'greet', 'toChair'].includes(studio.get().phase) && frame.place > 0.055
   }
 
-  speak(text) {
+  speak(text, still) {
     say(text)
-    this.face.say(text)
+    this.voice.say(text, still)
+  }
+
+  hush(fade) {
+    clearTimeout(this.quiet)
+    this.voice.stop(fade)
+    say('')
+  }
+
+  // The visitor is somewhere else in the computer now.
+  leave() {
+    if (this.voice.line) this.hush(0.25)
   }
 
   // Answers a click with one of `lines`. At the desk he turns round for it;
@@ -127,23 +143,32 @@ export class Director {
   greet(lines = site.quips, still = false) {
     const { phase } = studio.get()
     if (still) {
-      say(oneOf(lines))
-      clearTimeout(this.hush)
-      this.hush = setTimeout(() => say(''), 4500)
+      const line = oneOf(lines)
+      this.speak(line, true)
+      clearTimeout(this.quiet)
+      this.quiet = setTimeout(() => this.hush(), Math.max(4500, lineOf(line).length * 1000 + 900))
       return
     }
     if (phase === 'enter' || phase === 'greet') {
-      this.speak(oneOf(lines))
+      // He does not interrupt his own welcome: only what fits in before the next
+      // part of it.
+      const { wave, talk, leave } = this.avatar.events
+      const now = this.avatar.actions.intro.time
+      const next = [wave - 0.15, talk - TALK_EARLY, leave].find((time) => time > now) ?? 0
+      const fitting = lines.filter((line) => now + lineOf(line).length + 0.3 < next)
+      if (!this.voice.speaking && fitting.length) this.speak(oneOf(fitting))
       return
     }
     if (phase !== 'work' || this.current === 'break') return
+    const line = oneOf(lines)
+    this.voice.load([line]) // there by the time he has turned round
     setPhase('break')
     this.typist.running = false
     this.play('break', 0.25)
     const end = this.avatar.actions.break.getClip().duration
     this.cue({
-      0.9: () => this.speak(oneOf(lines)),
-      [end - 2.1]: () => say(''),
+      0.9: () => this.speak(line),
+      [end - 0.5]: () => this.hush(),
       [end - 0.05]: () => this.work(0.3),
     })
   }
@@ -154,6 +179,8 @@ export class Director {
     avatar.animate(dt)
     const action = avatar.actions[this.current]
     while (this.cues.length && action.time >= this.cues[0][0]) this.cues.shift()[1]()
+    if (this.voice.line) this.voice.update(dt, this.scratch.copy(this.head).project(camera).x)
+    if (this.voice.since > HOLD && !this.voice.still && this.voice.line) this.hush()
 
     if (this.current === 'work') {
       // Someone leans in to read: he takes the editor's suggestion, so that
@@ -192,7 +219,7 @@ export class Director {
     if (phase === 'enter') attention = THREE.MathUtils.smoothstep(action.time, 0.9, 2.2) * 0.75
     else if (phase === 'greet') attention = 1
     else if (phase === 'toChair') attention = action.time < avatar.events.leave + 0.5 ? 0.5 : 0
-    else if (phase === 'break') attention = action.time < 4.4 ? 1 : 0
+    else if (phase === 'break') attention = action.time < 4.4 || (this.voice.speaking && action.time < 5.1) ? 1 : 0
     else if (typing) attention = passing
     if (attention > 0.02) {
       this.target.copy(camera.position)
@@ -200,10 +227,14 @@ export class Director {
       this.target.y += frame.pointer.y * 0.2
     } else this.target.copy(this.screen)
     if (passing > 0) quickness = 0.8
-    this.gaze.update(dt, this.target, attention, quickness)
+    this.gaze.update(dt, this.target, attention, quickness, this.face.mouth.beat * 0.03)
 
     const social = phase === 'greet' || phase === 'break' || passing > 0.3
-    this.face.update(dt, { smile: social ? 0.62 : 0.14, focus: typing && !passing ? 1 : 0, glance: this.gaze.jump })
+    this.face.update(dt, this.voice, {
+      smile: social ? 0.62 : 0.14,
+      focus: typing && !passing ? 1 : 0,
+      glance: this.gaze.jump,
+    })
 
     avatar.drape.update(dt)
 
@@ -220,10 +251,12 @@ export class Director {
       this.head.z + e[2] * 0.1 + e[6] * 0.02,
       0.096,
     )
+    bodyShadow.uFace.value.set(e[4], e[5], e[6]).normalize()
   }
 
   dispose() {
-    clearTimeout(this.hush)
+    clearTimeout(this.quiet)
+    this.voice.dispose()
     this.typist.listeners.clear()
   }
 }

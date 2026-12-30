@@ -1,3 +1,5 @@
+import { sound, unlock } from './sound'
+
 // A soft strum for the guitar on the wall: six plucked strings, computed by
 // feeding a burst of noise through a short, damped loop (Karplus and Strong).
 // Nothing is created before the first click.
@@ -8,7 +10,6 @@ const CHORDS = [
   [146.83, 220.0, 293.66, 329.63, 440.0], // D add 9
 ]
 const SECONDS = 2.6
-let context
 let next = 0
 
 function pluck(rate, frequency) {
@@ -26,10 +27,9 @@ function pluck(rate, frequency) {
 }
 
 export function strum() {
-  const Context = window.AudioContext ?? window.webkitAudioContext
-  if (!Context) return
-  context ??= new Context()
-  context.resume?.()
+  const { context, output } = sound() ?? {}
+  if (!context) return
+  unlock()
   const chord = CHORDS[next++ % CHORDS.length]
   const out = context.createGain()
   const body = context.createBiquadFilter()
@@ -37,7 +37,7 @@ export function strum() {
   body.frequency.value = 2600
   out.gain.setValueAtTime(0.16, context.currentTime)
   out.gain.linearRampToValueAtTime(0, context.currentTime + SECONDS)
-  body.connect(out).connect(context.destination)
+  body.connect(out).connect(output)
   chord.forEach((frequency, i) => {
     const buffer = context.createBuffer(1, context.sampleRate * SECONDS, context.sampleRate)
     buffer.copyToChannel(pluck(context.sampleRate, frequency), 0)

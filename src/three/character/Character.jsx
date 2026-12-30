@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Html, useCursor } from '@react-three/drei'
+import { site } from '../../data/site'
 import { milestone } from '../../lib/sceneLoader'
 import { frame, studio, useStudio } from '../../lib/store'
 import { worlds } from '../world/worlds'
@@ -49,6 +50,13 @@ export default function Character({ world, stage, reducedMotion }) {
     }
   }, [avatar, director, reducedMotion])
 
+  // The other lines can wait until everything that is on screen has arrived.
+  useEffect(() => {
+    if (!revealed) return undefined
+    const id = setTimeout(() => director.voice.load([...site.quips, ...site.duckLines]), 3000)
+    return () => clearTimeout(id)
+  }, [revealed, director])
+
   useEffect(() => {
     if (replayToken > 0) director.intro()
   }, [replayToken, director])
@@ -70,7 +78,10 @@ export default function Character({ world, stage, reducedMotion }) {
       }
       director.settle()
     }
-    if (frame.world !== 'studio') return
+    if (frame.world !== 'studio') {
+      director.leave()
+      return
+    }
     director.update(reducedMotion || frame.calm ? 0 : Math.min(delta, 0.1), camera)
     const { x, y, z } = director.head
     anchor.current.position.set(x, y + 0.36, z)

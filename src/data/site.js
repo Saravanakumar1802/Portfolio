@@ -11,8 +11,11 @@ export const site = {
   experienceYears: 2.3,
   tagline:
     'I design interfaces, build the systems behind them, and ship AI-powered web apps — from agents that hunt down jobs to search that finds the exact second in hours of video.',
-  greeting: ['Hi, I’m Saravana 👋', 'Full-stack developer · Web designer · AI app builder'],
-  // Random lines the character says when clicked.
+  // What the character says out loud. After changing a line, change it in
+  // scripts/voice/lines.json too and record it again (see README.md); until then
+  // he only mouths it.
+  greeting: ['Hi, I’m Saravana 👋', 'I’m a full-stack developer, web designer and AI app builder.'],
+  // Random lines when he is clicked.
   quips: [
     'Shipping something new tonight.',
     'Coffee count: 3. Bugs: 0. Probably.',

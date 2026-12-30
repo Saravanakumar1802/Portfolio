@@ -1,43 +1,21 @@
 import * as THREE from 'three'
+import { Mouth } from './Mouth'
+import { PICTURE } from './Voice'
 
-// Expressions: natural blinks, mouth shapes read off the words he is saying,
-// a smile that reaches the eyes.
-const VISEMES = {
-  a: 'aa',
-  i: 'E',
-  e: 'E',
-  y: 'E',
-  o: 'O',
-  u: 'O',
-  w: 'O',
-  p: 'PP',
-  b: 'PP',
-  m: 'PP',
-  f: 'FF',
-  v: 'FF',
-}
-const STRENGTH = { aa: 0.5, E: 0.55, O: 0.55, PP: 0.85, FF: 0.5 }
-const RATE = 13 // letters per second, a relaxed speaking pace
+// Expressions: natural blinks, a mouth that forms the sounds he makes, a smile
+// that reaches the eyes.
 const damp = THREE.MathUtils.damp
+const LIPS = 60 // how fast the lips follow
 
 export class Face {
   constructor(avatar) {
     this.avatar = avatar
     this.values = {}
-    this.words = ''
-    this.at = 0
+    this.mouth = new Mouth()
+    this.talking = 0
     this.nextBlink = 1.4
     this.blink = -1
     this.double = false
-  }
-
-  say(text) {
-    this.words = text.toLowerCase().replace(/[^\p{L}\s,.!?·—]/gu, '')
-    this.at = 0
-  }
-
-  get speaking() {
-    return this.at < this.words.length / RATE
   }
 
   ease(name, target, speed, dt) {
@@ -45,7 +23,8 @@ export class Face {
     this.avatar.shape(name, this.values[name])
   }
 
-  update(dt, { smile = 0.12, focus = 0, glance = 0 }) {
+  // `voice`: what he is saying and how far he has got (Voice.js).
+  update(dt, voice, { smile = 0.12, focus = 0, glance = 0 }) {
     // Blink every few seconds, and nearly always on a large glance.
     this.nextBlink -= dt
     if (this.blink < 0 && (this.nextBlink <= 0 || (glance > 0.35 && Math.random() < 0.7))) {
@@ -67,25 +46,22 @@ export class Face {
     this.avatar.shape('blinkL', Math.min(1, lid + squint))
     this.avatar.shape('blinkR', Math.min(1, lid + squint * 0.95))
 
-    // Speech.
-    const shapes = { aa: 0, E: 0, O: 0, PP: 0, FF: 0 }
-    let open = 0
-    if (this.speaking) {
-      this.at += dt
-      const letter = this.words[Math.floor(this.at * RATE)] ?? ' '
-      const viseme = VISEMES[letter]
-      if (viseme) shapes[viseme] = STRENGTH[viseme]
-      open = /[\s,.!?·—]/.test(letter) ? 0 : viseme === 'PP' ? 0 : 0.2
-    }
-    // Between lines the lips rest on each other.
-    if (!this.speaking) shapes.PP = 0.55
-    Object.entries(shapes).forEach(([name, value]) => this.ease(name, value, 20, dt))
-    this.ease('jaw', open, 18, dt)
-    const talking = this.speaking ? 1 : 0
-    this.ease('smile', smile * (1 - talking * 0.35), 5, dt)
+    // Speech. The notes already carry the movement; the easing only softens the
+    // moment a line breaks off, and is made up for by looking a little ahead.
+    const speaking = voice.speaking
+    const ahead = 1 / LIPS
+    const { smile: spread = 0, ...shapes } = this.mouth.update(
+      speaking ? voice.line : null,
+      voice.time + PICTURE + ahead,
+    )
+    Object.entries(shapes).forEach(([name, value]) => this.ease(name, value, speaking ? LIPS : 16, dt))
+    this.talking = damp(this.talking, speaking ? 1 : 0, 9, dt)
+    const { talking } = this
+    const { beat } = this.mouth
+    this.ease('smile', smile * (1 - talking * 0.45) + spread, 9, dt)
     this.ease('cheek', smile * 0.65, 5, dt)
-    this.ease('browInner', talking * 0.16 + (glance > 0.35 ? 0.15 : 0), 6, dt)
-    this.ease('browUp', talking * (0.12 + 0.12 * Math.sin(this.at * 3.1)) + smile * 0.12, 6, dt)
+    this.ease('browInner', talking * 0.1 + beat * 0.16 + (glance > 0.35 ? 0.15 : 0), 9, dt)
+    this.ease('browUp', talking * 0.08 + beat * 0.3 + smile * 0.12, 9, dt)
     this.ease('browDown', focus * 0.28, 3, dt)
   }
 }

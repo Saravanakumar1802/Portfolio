@@ -39,9 +39,21 @@ const SHAPES = {
   AK_45_MouthSmileRight: 'smileR',
   AA_VI_01_PP: 'PP',
   AA_VI_02_FF: 'FF',
+  AA_VI_03_TH: 'TH',
+  AA_VI_04_DD: 'DD',
+  AA_VI_05_KK: 'KK',
+  AA_VI_06_CH: 'CH',
+  AA_VI_07_SS: 'SS',
+  AA_VI_08_nn: 'NN',
+  AA_VI_09_RR: 'RR',
   AA_VI_10_aa: 'aa',
   AA_VI_11_E: 'E',
+  AA_VI_12_I: 'I',
   AA_VI_13_O: 'O',
+  AA_VI_14_U: 'U',
+  AU_18_LipPuckerer: 'pucker',
+  HB_12_TongueUp: 'tongueUp',
+  AK_52_TongueOut: 'tongueOut',
 }
 
 class Dump {

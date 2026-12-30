@@ -28,8 +28,9 @@ export class Gaze {
     }
   }
 
-  // target: world point; weight: how much he attends to it.
-  update(dt, target, weight, quickness = 1) {
+  // target: world point; weight: how much he attends to it; nod: head movement
+  // that goes with his words.
+  update(dt, target, weight, quickness = 1, nod = 0) {
     const { Head, Neck, Spine2, LEye, REye } = this.bones
     const { eye, other, to, fwd, side, q, r } = this.s
     this.weight = THREE.MathUtils.damp(this.weight, weight, 3.2, dt)
@@ -66,7 +67,7 @@ export class Gaze {
       [Head, 0.62],
     ].forEach(([bone, share]) => {
       q.setFromAxisAngle(UP, h.yaw * share)
-      r.setFromAxisAngle(side, -h.pitch * share)
+      r.setFromAxisAngle(side, (nod - h.pitch) * share)
       turnBone(bone, r.multiply(q))
     })
 

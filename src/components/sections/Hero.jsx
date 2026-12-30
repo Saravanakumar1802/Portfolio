@@ -10,6 +10,9 @@ import deskWide from '../../assets/loader/wide-desk.webp'
 import { worlds } from '../../three/world/worlds'
 import MotionToggle from '../ui/MotionToggle'
 import RoleTicker from '../ui/RoleTicker'
+import SoundToggle from '../ui/SoundToggle'
+
+const ROUND_BUTTON = 'glass grid h-10 w-10 place-items-center rounded-full text-ink transition hover:bg-raised'
 
 // A photo of the studio for browsers without WebGL.
 function Photo() {
@@ -141,15 +144,21 @@ export default function Hero() {
               Click Saravana, the guitar, the PS5, the lamp, the duck…
             </p>
           )}
-          <p className="mx-auto flex items-center gap-3 sm:flex-col sm:gap-2 md:mx-0 md:only:mx-auto wide:mx-0 wide:only:mx-auto low:flex-row low:gap-3">
+          <p className="flex items-center gap-3 only:mx-auto sm:mx-auto sm:flex-col sm:gap-2 md:mx-0 md:only:mx-auto wide:mx-0 wide:only:mx-auto low:flex-row low:gap-3">
             <span className="relative h-9 w-5 rounded-full border border-muted/60">
               <span className="absolute left-1/2 top-1.5 h-2 w-0.5 -translate-x-1/2 animate-bounce rounded-full bg-ink" />
             </span>
             {dive ? 'Scroll into the computer' : 'Scroll'}
           </p>
+          {webgl && !dive && (
+            <div className="pointer-events-auto absolute bottom-0 right-5 sm:right-8 wide:static">
+              <SoundToggle className={ROUND_BUTTON} />
+            </div>
+          )}
           {dive && (
             <div className="pointer-events-auto absolute bottom-0 right-5 flex gap-2 whitespace-nowrap sm:right-8 wide:static">
-              <MotionToggle className="glass grid h-10 w-10 place-items-center rounded-full text-ink transition hover:bg-raised" />
+              <SoundToggle className={ROUND_BUTTON} />
+              <MotionToggle className={ROUND_BUTTON} />
               <button
                 type="button"
                 className="glass hidden items-center gap-2 rounded-full px-3.5 py-2 text-ink transition hover:bg-raised md:inline-flex wide:inline-flex"

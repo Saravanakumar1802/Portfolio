@@ -34,11 +34,11 @@ SHAPES = {
     'blinkR': ['blinkR'],
     'jaw': ['jawOpen'],
     'smile': ['smileL', 'smileR'],
-    'PP': ['PP'],
-    'FF': ['FF'],
-    'aa': ['aa'],
-    'E': ['E'],
-    'O': ['O'],
+    # one per mouth position in speech
+    **{k: [k] for k in ('PP', 'FF', 'TH', 'DD', 'KK', 'CH', 'SS', 'NN', 'RR', 'aa', 'E', 'I', 'O', 'U')},
+    'pucker': ['pucker'],
+    'tongueUp': ['tongueUp'],
+    'tongueOut': ['tongueOut'],
 }
 EYE = (0.2635, 0.932, 0.0555)  # centre and radius of the eye on the head's texture
 EYE_ANGLE = np.radians(80)  # how much of the eyeball that disc shows

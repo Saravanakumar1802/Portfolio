@@ -10,8 +10,10 @@ import { roomLit } from '../world/roomLight'
 // strand instead of across it.
 
 // Head and torso as soft ellipsoids (centre, radius). Only the key light has a
-// shadow map; these two stop every other light from shining through him.
+// shadow map; these two stop every other light from shining through him. `uFace`
+// is where his face points: light from behind does not get into his mouth.
 export const bodyShadow = {
+  uFace: { value: new THREE.Vector3(0, 0, 1) },
   uHead: { value: new THREE.Vector4(0, 1.66, 0, 0.088) },
   uTorso: { value: new THREE.Vector4(0, 1.2, 0, 0.135) },
 }
@@ -28,6 +30,7 @@ const shadowed = (material) => {
 const direct = (body) => /* glsl */ `
   #include <lights_physical_pars_fragment>
   uniform vec4 uHead, uTorso;
+  uniform vec3 uFace;
   float blocked(vec3 p, vec3 l, vec4 s, float tall) {
     vec3 k = vec3(1.0, 1.0 / tall, 1.0), to = (s.xyz - p) * k, dir = normalize(l * k);
     float along = dot(to, dir);
@@ -37,6 +40,7 @@ const direct = (body) => /* glsl */ `
     vec3 p = (vec4(geometryPosition, 1.0) - vec4(viewMatrix[3].xyz, 0.0)).xyz * mat3(viewMatrix);
     vec3 l = directLight.direction * mat3(viewMatrix);
     float open = (1.0 - blocked(p, l, uHead, 1.28)) * (1.0 - blocked(p, l, uTorso, 2.1));
+    open *= mix(1.0, smoothstep(0.1, 0.7, dot(l, uFace)), gMouth);
     ${body}
   }
   #undef RE_Direct
@@ -45,19 +49,29 @@ const direct = (body) => /* glsl */ `
 
 // Light also travels inside real skin and fills what hair and brow shade, which
 // the wrap below cannot reach. Without this the face is dimmer than the shirt.
-const SKIN_LIFT = '1.6'
+// Too much of it and he glows.
+const SKIN_LIFT = '1.42'
+// Pale cloth is a little darker than in its picture, or the shirt would be the
+// brightest thing in a room at night.
+const PALE_CLOTH = '0.7'
 
 // Vertex colour carries baked occlusion, not tint. It is always clamped:
 // multisampled edges can push interpolated values slightly below zero.
 const globals = /* glsl */ `
   #include <common>
-  float gSkin = 0.0, gOcc = 1.0;
+  float gSkin = 0.0, gOcc = 1.0, gMouth = 0.0;
 `
+
+const BRISTLE = 'vec2(0.13, 0.2)' // see like_head in scripts/avatar/assemble.py
 
 // `packed` holds normal x, y and roughness; roughness below one half marks skin.
 // Where skin meets beard the value runs through zero on its way: `matt` is the
 // least roughness of what is not skin, so that seam never shines.
-export function humanMaterial({ map, packed, weave, weaveScale = 22, normal = 1, matt = 0.06 }) {
+// The head's picture keeps teeth, gums and tongue in one corner (`mouth`). A wide
+// open mouth has gaps at its corners: there one sees the inside of the cheek, which
+// is dark, and not through him to the wall. Bristles, which all share one point of
+// the picture, still have a front only.
+export function humanMaterial({ map, packed, weave, weaveScale = 22, normal = 1, matt = 0.06, mouth = false }) {
   const material = new THREE.MeshStandardMaterial({
     map,
     normalMap: packed,
@@ -65,17 +79,22 @@ export function humanMaterial({ map, packed, weave, weaveScale = 22, normal = 1,
     vertexColors: true,
     roughness: 1,
     metalness: 0,
+    ...(mouth && { side: THREE.DoubleSide, shadowSide: THREE.BackSide }),
   })
   material.onBeforeCompile = (shader) => {
     shader.uniforms.tWeave = { value: weave ?? null }
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', globals + (weave ? 'uniform sampler2D tWeave;' : ''))
-      .replace('#include <color_fragment>', 'gOcc = saturate(vColor.r);')
+      .replace(
+        '#include <color_fragment>',
+        `gOcc = saturate(vColor.r);
+         ${mouth ? 'gMouth = step(0.6, vMapUv.y) * step(vMapUv.x, 0.36) * step(0.61 + vMapUv.x * 0.42, vMapUv.y);' : ''}`,
+      )
       .replace(
         '#include <roughnessmap_fragment>',
         `vec4 surface = texture2D(normalMap, vNormalMapUv);
          gSkin = step(surface.b, 0.5);
-         diffuseColor.rgb *= mix(1.0, ${SKIN_LIFT}, gSkin);
+         diffuseColor.rgb *= mix(mix(1.0, ${PALE_CLOTH}, smoothstep(0.08, 0.35, diffuseColor.g)), ${SKIN_LIFT}, gSkin);
          float roughnessFactor = clamp(gSkin > 0.5 ? surface.b / 0.46 : max((surface.b - 0.54) / 0.46, ${matt.toFixed(2)}), 0.06, 1.0);`,
       )
       .replace(
@@ -91,9 +110,9 @@ export function humanMaterial({ map, packed, weave, weaveScale = 22, normal = 1,
           vec3 wrap = vec3(0.40, 0.15, 0.08) * gSkin;
           vec3 soft = clamp((nl + wrap) / ((1.0 + wrap) * (1.0 + wrap)), 0.0, 1.0);
           float graze = pow(1.0 - saturate(dot(geometryNormal, geometryViewDir)), 3.0) * (1.0 - gSkin);
-          vec3 light = directLight.color * mix(0.5, 1.0, gOcc) * open;
+          vec3 light = directLight.color * mix(0.35, 1.0, gOcc) * open;
           reflectedLight.directSpecular += saturate(nl) * light * BRDF_GGX(directLight.direction, geometryViewDir, geometryNormal, material);
-          reflectedLight.directDiffuse += (soft + graze * 0.3 * saturate(nl + 0.4)) * light * BRDF_Lambert(material.diffuseContribution);
+          reflectedLight.directDiffuse += (soft + graze * 0.12 * saturate(nl)) * light * BRDF_Lambert(material.diffuseContribution);
         `),
       )
       .replace(
@@ -101,8 +120,13 @@ export function humanMaterial({ map, packed, weave, weaveScale = 22, normal = 1,
         `reflectedLight.indirectDiffuse *= pow(vec3(gOcc), mix(vec3(1.0), vec3(0.62, 0.95, 1.05), gSkin));
          reflectedLight.indirectSpecular *= gOcc * gOcc;`,
       )
+      .replace(
+        '#include <opaque_fragment>',
+        `${mouth ? `if (!gl_FrontFacing) { if (distance(vMapUv, ${BRISTLE}) < 0.002) discard; outgoingLight = vec3(0.006, 0.0015, 0.0015); }` : ''}
+         #include <opaque_fragment>`,
+      )
   }
-  material.customProgramCacheKey = () => `human-${Boolean(weave)}-${matt}`
+  material.customProgramCacheKey = () => `human-${Boolean(weave)}-${matt}-${mouth}`
   return patchForMirror(roomLit(shadowed(material)))
 }
 

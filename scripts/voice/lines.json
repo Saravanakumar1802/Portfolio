@@ -1,0 +1,68 @@
+[
+  {
+    "id": "hello",
+    "speed": 0.84,
+    "words": [["Hi,", "hˈI,"], ["I’m", "ˌIm"], ["Saravana", "sˈʌɹəvˌʌnə."], ["👋", ""]]
+  },
+  {
+    "id": "who",
+    "speed": 1,
+    "words": [
+      ["I’m", "ˌIm"], ["a", "ə"], ["full-stack", "fˈʊlstˌæk"], ["developer,", "dəvˈɛləpəɹ,"], ["web", "wˈɛb"],
+      ["designer", "dəzˈInəɹ"], ["and", "ænd"], ["AI", "ˌAˈI"], ["app", "ˈæp"], ["builder.", "bˈɪldəɹ."]
+    ]
+  },
+  {
+    "id": "shipping",
+    "words": [["Shipping", "ʃˈɪpɪŋ"], ["something", "sˈʌmθɪŋ"], ["new", "nˈu"], ["tonight.", "tənˈIt."]]
+  },
+  {
+    "id": "coffee",
+    "words": [
+      ["Coffee", "kˈɔfi"], ["count:", "kˈWnt:"], ["3.", "θɹˈi."], ["Bugs:", "bˈʌɡz:"], ["0.", "zˈɪɹO."],
+      ["Probably.", "pɹˈɑbəbli."]
+    ]
+  },
+  {
+    "id": "together",
+    "words": [["Want", "wˈɑnt"], ["to", "tə"], ["build", "bˈɪld"], ["something", "sˈʌmθɪŋ"], ["together?", "təɡˈɛðəɹ?"]]
+  },
+  {
+    "id": "react",
+    "words": [
+      ["React", "ɹiˈækt"], ["on", "ɔn"], ["the", "ðə"], ["front,", "fɹˈʌnt,"], ["Node", "nˈOd"], ["at", "æt"], ["the", "ðə"],
+      ["back.", "bˈæk."]
+    ]
+  },
+  {
+    "id": "prompt",
+    "words": [
+      ["Prompt", "pɹˈɑmpt"], ["engineering", "ˌɛnʤənˈɪɹɪŋ"], ["is", "ɪz"], ["just", "ʤˈʌst"], ["API", "ˌApˌiˈI"],
+      ["design", "dəzˈIn"], ["with", "wɪð"], ["feelings.", "fˈilɪŋz."]
+    ]
+  },
+  {
+    "id": "room",
+    "words": [
+      ["This", "ðɪs"], ["whole", "hˈOl"], ["room", "ɹˈum"], ["is", "ɪz"], ["built", "bˈɪlt"], ["in", "ɪn"], ["code.", "kˈOd."]
+    ]
+  },
+  {
+    "id": "duck",
+    "words": [
+      ["I", "ˌI"], ["explain", "ɪksplˈAn"], ["every", "ˈɛvɹi"], ["bug", "bˈʌɡ"], ["to", "tə"], ["the", "ðə"], ["duck.", "dˈʌk."],
+      ["Usually", "jˈuʒəwəli"], ["the", "ðə"], ["duck", "dˈʌk"], ["finds", "fˈIndz"], ["it.", "ɪt."]
+    ]
+  },
+  {
+    "id": "careful",
+    "words": [["Careful,", "kˈɛɹfəl,"], ["that’s", "ðˈæts"], ["my", "mI"], ["senior", "sˈinjəɹ"], ["reviewer.", "ɹəvjˈuəɹ."]]
+  },
+  {
+    "id": "every-line",
+    "words": [
+      ["That", "ðˈæt"], ["duck", "dˈʌk"], ["has", "hæz"], ["read", "ɹˈɛd"], ["every", "ˈɛvɹi"], ["line", "lˈIn"], ["of", "ʌv"],
+      ["this", "ðɪs"], ["site.", "sˈIt."]
+    ]
+  }
+]

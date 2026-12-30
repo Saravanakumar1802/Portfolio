@@ -238,12 +238,13 @@ export class StudioStage {
       return s
     }
     this.lights = {
-      key: spot('#ffe9d2', 165, [-1.9, 2.75, 2.9], [0, 0.85, 0.1], 0.46, 0.9),
+      key: spot('#ffe9d2', 185, [-1.9, 2.75, 2.9], [0, 0.85, 0.1], 0.46, 0.9),
       lamp: spot('#ffb877', 34, [0.178, 1.42, -1.311], [0.42, 0.76, -1.22], 1.05, 0.7),
       monitor: spot('#b4ccff', 6.5, [0.78, 1.12, -1.34], [0.78, 1.1, 0], 1.45, 1),
       rim: spot('#ff4a63', 40, [-0.34, 2.12, -1.5], [0.1, 1.1, 0.6], 1.2, 1),
-      // Soft front light, as a photographer would add for a face.
-      fill: spot('#ffe1c8', 122, [0.9, 2.0, 3.6], [0.1, 1.45, -0.1], 0.42, 1),
+      // Soft front light, as a photographer would add for a face. Well below the
+      // key light: equal light from two sides leaves no shape on him.
+      fill: spot('#ffe1c8', 76, [0.9, 2.0, 3.6], [0.1, 1.45, -0.1], 0.42, 1),
       sky: spot('#93a0ff', 36, [-1.8, 1.8, -1.55], [-0.4, 1.0, 0.8], 1.2, 1),
     }
     const { key } = this.lights

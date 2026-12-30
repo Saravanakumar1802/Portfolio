@@ -330,6 +330,87 @@
         letter-spacing: -0.03em;
         color: #a5b0cf;
       }
+      /* Loading, then the question about sound, in the same place. */
+      #boot .foot {
+        display: grid;
+      }
+      #boot .foot > * {
+        grid-area: 1 / 1;
+        min-width: 0;
+      }
+      #boot .door {
+        visibility: hidden;
+        margin-top: 1.05rem;
+        opacity: 0;
+        translate: 0 0.4rem;
+        transition:
+          opacity 0.3s,
+          translate 0.3s;
+      }
+      #boot[data-ask] .door {
+        visibility: visible;
+        opacity: 1;
+        translate: 0;
+      }
+      #boot[data-ask] .loading {
+        visibility: hidden;
+      }
+      #boot .door p {
+        margin: 0 0 0.6rem;
+        font-size: 0.95rem;
+      }
+      #boot .door div {
+        display: grid;
+        grid-template-columns: 1.35fr 1fr;
+        gap: 0.6rem;
+      }
+      #boot .door button {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        height: 2.9rem;
+        padding: 0 0.6rem;
+        border: 0;
+        border-radius: 13px;
+        overflow: hidden;
+        background: #28325a;
+        color: #fff;
+        font: inherit;
+        font-size: 0.95rem;
+        font-weight: 600;
+        white-space: nowrap;
+        cursor: pointer;
+      }
+      #boot .door button:first-child {
+        background: #d42a44;
+      }
+      #boot .door button:hover {
+        filter: brightness(1.14);
+      }
+      #boot .door button:focus-visible {
+        outline: 3px solid #7cc4ff;
+        outline-offset: 3px;
+      }
+      #boot .door svg {
+        width: 1.15em;
+        height: 1.15em;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      /* Nobody has to answer: when this bar is full he comes in quietly. */
+      #boot .door button i {
+        position: absolute;
+        inset: auto 0 0;
+        height: 3px;
+        background: #7cc4ff;
+        transform: scaleX(0);
+        transform-origin: left;
+      }
       #boot .skip {
         margin-top: 1rem;
         padding: 0;
@@ -478,12 +559,28 @@
             Ceiling
           </label>
         </div>
-        <div class="state">
-          <label for="boot-progress">Starting the 3D engine</label>
-          <span aria-hidden="true">0%</span>
+        <div class="foot">
+          <div class="loading">
+            <div class="state">
+              <label for="boot-progress">Starting the 3D engine</label>
+              <span aria-hidden="true">0%</span>
+            </div>
+            <progress id="boot-progress" max="100" value="2"></progress>
+            <p class="facts" aria-hidden="true"></p>
+          </div>
+          <div class="door" role="group" aria-labelledby="door-label">
+            <p id="door-label">Saravana will say hello. Want to hear him?</p>
+            <div>
+              <button type="button" value="on">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14" />
+                </svg>
+                Enter with sound
+              </button>
+              <button type="button" value="off">Without sound<i></i></button>
+            </div>
+          </div>
         </div>
-        <progress id="boot-progress" max="100" value="2"></progress>
-        <p class="facts" aria-hidden="true"></p>
         <button class="skip" type="button" hidden>Go in now, the scene will follow</button>
       </div>
     </div>

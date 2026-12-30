@@ -20,6 +20,7 @@ const downFragment = /* glsl */ `
   uniform sampler2D tMap;
   uniform vec2 uTexel;
   uniform float uFirst;
+  uniform vec2 uKnee;
   varying vec2 vUv;
   ${unpackHdr}
   // Clamped so one broken pixel can never spread through the glow.
@@ -33,7 +34,10 @@ const downFragment = /* glsl */ `
     vec3 a = tap(vec2(-1.0, -1.0)), b = tap(vec2(1.0, -1.0)), c = tap(vec2(-1.0, 1.0)), d = tap(vec2(1.0, 1.0));
     vec3 e = tap(vec2(-2.0, 0.0)), f = tap(vec2(2.0, 0.0)), g = tap(vec2(0.0, -2.0)), h = tap(vec2(0.0, 2.0)), i = tap(vec2(0.0));
     vec4 s = tame(a, 0.18) + tame(b, 0.18) + tame(c, 0.18) + tame(d, 0.18) + tame(i, 0.12) + tame(e, 0.04) + tame(f, 0.04) + tame(g, 0.04) + tame(h, 0.04);
-    gl_FragColor = vec4(s.rgb / s.a, 1.0);
+    vec3 color = s.rgb / s.a;
+    // Only what shines by itself may glow. A lit shirt or wall stays crisp.
+    if (uKnee.y > 0.0) color *= smoothstep(uKnee.x, uKnee.y, max(color.r, max(color.g, color.b)));
+    gl_FragColor = vec4(color, 1.0);
   }
 `
 
@@ -208,7 +212,11 @@ export class RenderPipeline {
       tMap: { value: null },
       uTexel: { value: new THREE.Vector2() },
       uFirst: { value: 0 },
+      uKnee: { value: new THREE.Vector2() },
     })
+    // Brightness at which the glow sets in and where it is complete (0: all of
+    // the picture glows).
+    this.knee = new THREE.Vector2()
     this.upPass = pass(
       upFragment,
       { tMap: { value: null }, uTexel: { value: new THREE.Vector2() }, uWeight: { value: 1 } },
@@ -304,6 +312,9 @@ export class RenderPipeline {
       this.downPass.uniforms.tMap.value = source.texture
       this.downPass.uniforms.uTexel.value.set(1 / source.width, 1 / source.height)
       this.downPass.uniforms.uFirst.value = i === 0 ? 1 : 0
+      // The focus blur reads the first level, so that one keeps everything.
+      if (i === 1) this.downPass.uniforms.uKnee.value.copy(this.knee)
+      else this.downPass.uniforms.uKnee.value.set(0, 0)
       this.draw(this.downPass, target)
       source = target
     })

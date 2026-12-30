@@ -30,7 +30,8 @@ React 19 · Vite · Tailwind CSS v4 · three.js + React Three Fiber · GSAP (Scr
 | `src/three/World.jsx`                                              | Sets up the 3D world, prepares it behind the loader, then brings in the computer's inside.                                                                                                    |
 | `src/lib/travel.js`, `src/components/layout/SectionTransition.jsx` | Choosing a section: the camera's flight there and what the page does meanwhile.                                                                                                               |
 | `src/three/world/`                                                 | The studio: the illuminated name (`Sign.js`), baked light, rain on the window, floor mirror, live screens, clickable objects. Also the render loop and picture pipeline shared by all worlds. |
-| `src/three/character/`                                             | The character. `Director` runs the story, `Gaze`, `Face` and `Hands` layer looking, speaking and typing on top of the recorded motion.                                                        |
+| `src/three/character/`                                             | The character. `Director` runs the story, `Gaze`, `Face` and `Hands` layer looking, speaking and typing on top of the recorded motion. `Voice` plays what he says, `Mouth` forms the sounds.  |
+| `src/lib/sound.js`                                                 | The one way out for all sound: browser permission, the sound button, silence in hidden tabs.                                                                                                  |
 | `src/three/machine/`                                               | The ride through the cable and the motherboard: electricity, chips, fans, camera route.                                                                                                       |
 | `src/three/camera/CameraRig.jsx`                                   | The studio camera, from the loader's photo to the dive into the monitor.                                                                                                                      |
 | `src/three/layout.js`                                              | Positions in the room and the camera's shots, in metres.                                                                                                                                      |
@@ -41,6 +42,10 @@ React 19 · Vite · Tailwind CSS v4 · three.js + React Three Fiber · GSAP (Scr
 **The light is baked, the switches are real.** Each light in a world (lamp, neon, monitor, PC and so on) was path-traced on its own and stored in light maps and vertex colours. The shader adds them up, so switching off the lamp also takes away the light it bounced around the room. Reflections come from a photo of each world; the parquet has a real mirror.
 
 **One clock.** Story, camera, typing and physics advance together, so a slow frame slows the scene instead of tearing it. A letter appears on the monitor when its key goes down under the right finger.
+
+**He speaks, and the lips follow the loudspeaker.** Every line is a recording with notes: which sound and which word is heard when. While he talks, the picture takes its time from the audio clock, minus the delay of the loudspeaker, so mouth, nods and the words lighting up in the bubble cannot drift from the voice. Each sound has a mouth shape of its own and neighbouring sounds blend, but on "m", "b" and "p" the lips always close. With the sound off he mouths the same lines.
+
+**Sound needs a yes.** Browsers keep a page silent until the visitor clicks, so the loader ends with "Enter with sound / Without sound". Without an answer he goes in quietly after nine seconds, and the voice joins at the first click. The answer is remembered; the round button in the hero changes it.
 
 **Menus fly.** Choosing a section sends the camera along the same route as scrolling, only much faster: out of the room, through the cable, across the board. The page jumps while it is out of sight. Going back up plays in reverse.
 
@@ -120,6 +125,17 @@ python scripts/avatar/pack-avatar.py <out>/avatar.npz <out>/raw.glb <out>/motion
 node scripts/avatar/pack-avatar.mjs <out>/raw.glb src/assets/studio/avatar.glbz
 ```
 
+### Voice
+
+What he says is written in `src/data/site.js`. A line that was never recorded still works, but silently: he mouths it letter by letter, and the dev console says so. To record one, add it with its pronunciation to `scripts/voice/lines.json` (the text must match exactly), then:
+
+```sh
+pip install onnxruntime lameenc numpy scipy
+python scripts/voice/speak.py <model dir> src/assets/voice [id ...]
+```
+
+This runs [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) on your own computer; `speak.py` says which files the model folder needs. It writes the MP3s and `voice.json`, the notes for the lips. The welcome is cut to fit his moves: "hello" has about 2.4 seconds, the introduction about 4.8.
+
 ### Sign and logo
 
 ```sh
@@ -151,5 +167,6 @@ The chat in Contact sends through EmailJS. Its keys are in `src/data/site.js`. K
 ## Credits
 
 - Character: face, hair, beard and skin tone after Saravana's own 3D model. Skeleton, body, clothes and motion: [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), MIT licence (`public/licenses/rocketbox.txt`), reworked as described above.
+- Voice: a blend of two voices of [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), Apache 2.0 licence. It is a synthetic voice, not a recording of Saravana.
 - From [Poly Haven](https://polyhaven.com), CC0. Models: `desk_lamp_arm_01`, `Camera_01`, `boombox`, `brass_diya_lantern`, `modern_wooden_cabinet`, `potted_plant_02`, `potted_plant_04`, `wall_clock`, `pachira_aquatica_01`, `carved_wooden_elephant`, `rubber_duck_toy`, `stationery_supplies`. Textures: `herringbone_parquet`, `smoked_walnut_veneer`, `beige_wall_001`, `polar_fleece`, `rough_linen`, `brown_leather`, `scuba_suede`, `curly_teddy_natural`.
 - Everything else in both worlds, including the guitar, the PlayStation 5 and its controller, is modelled by the scripts in `scripts/`. PlayStation and DualSense are trademarks of Sony Interactive Entertainment, which has nothing to do with this site.

@@ -14,6 +14,9 @@ const { smoothstep, damp } = THREE.MathUtils
 const IDLE_AFTER = 1600
 const IDLE_FRAME = 31
 const STILL_FRAME = 400
+// In the studio only lamps, tubes and screens glow. Lit surfaces, his shirt
+// above all, stay below this and keep their outline.
+const STUDIO_KNEE = new THREE.Vector2(0.9, 2.2)
 
 // Rises to 1 at `at`, then clears again.
 const swell = (x, at, before, after) => (x < at ? smoothstep(x, at - before, at) : 1 - smoothstep(x, at, at + after))
@@ -104,6 +107,7 @@ export default function RenderLoop({ mirror, samples, focus, level = 0, reducedM
     const aspect = size.width / size.height
     const passing = still ? 0 : dt
     look.uShade.value.set(0, 0)
+    pipeline.knee.set(0, 0)
     if (next === 'studio') {
       state.light = 1
       studio?.rain.update(gl, passing)
@@ -114,6 +118,7 @@ export default function RenderLoop({ mirror, samples, focus, level = 0, reducedM
         const resized = mirror.resize(pipeline.size.x, pipeline.size.y)
         if (resized || state.turn++ % 2 === 0) mirror.render(gl, scene, camera)
       }
+      pipeline.knee.copy(STUDIO_KNEE)
       look.uBloom.value = 0.09
       look.uSplit.value = speed * 0.12
       look.uVignette.value = 0.55
